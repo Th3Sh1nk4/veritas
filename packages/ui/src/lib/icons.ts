@@ -1,0 +1,50 @@
+import type { SectionIcon, VerdictIcon } from "@veritas/shared";
+import {
+  Brain,
+  ChartLine,
+  CircleCheck,
+  CircleMinus,
+  CircleQuestionMark,
+  CircleX,
+  Clock,
+  Contrast,
+  Crop,
+  HeartHandshake,
+  House,
+  Info,
+  Landmark,
+  Library,
+  MessageSquare,
+  Newspaper,
+  Scale,
+  SearchCheck,
+  Settings,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
+
+export const SECTION_ICONS: Record<SectionIcon, LucideIcon> = {
+  home: House,
+  "search-check": SearchCheck,
+  newspaper: Newspaper,
+  scale: Scale,
+  landmark: Landmark,
+  brain: Brain,
+  library: Library,
+  chart: ChartLine,
+  heart: HeartHandshake,
+  settings: Settings,
+  info: Info,
+};
+
+export const VERDICT_ICONS: Record<VerdictIcon, LucideIcon> = {
+  "check-circle": CircleCheck,
+  "x-circle": CircleX,
+  "alert-triangle": TriangleAlert,
+  "circle-half": Contrast,
+  crop: Crop,
+  "help-circle": CircleQuestionMark,
+  clock: Clock,
+  message: MessageSquare,
+  "minus-circle": CircleMinus,
+};

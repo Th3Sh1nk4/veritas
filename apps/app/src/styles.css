@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@import "@veritas/design-system/theme.css";
+
+/* En las apps nativas el texto no debe seleccionarse al pulsar controles. */
+button, nav a { -webkit-user-select: none; user-select: none; }

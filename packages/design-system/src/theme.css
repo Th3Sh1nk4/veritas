@@ -1,0 +1,215 @@
+/*
+ * VERITAS — sistema de diseño
+ *
+ * Se importa desde cada app DESPUÉS de `@import "tailwindcss";`.
+ * Los valores de los bloques «tokens:light» y «tokens:dark» deben coincidir con
+ * src/tokens.ts (lo comprueba una prueba automática).
+ *
+ * Preferencias que se aplican como atributos en <html>:
+ *   data-theme="light|dark"            tema resuelto (el script de arranque lo fija antes de pintar)
+ *   data-text-size="normal|grande|muy-grande"
+ *   data-motion="reduced|full"         (sin atributo = lo que diga el sistema operativo)
+ *   data-contrast="high"
+ */
+
+@source "../../ui/src";
+
+/* tokens:light */
+:root {
+  --v-background: #EAE7DF;
+  --v-background-raised: #F5F3ED;
+  --v-surface: #F5F3ED;
+  --v-foreground: #293746;
+  --v-muted-foreground: #4F5D6A;
+  --v-primary: #293746;
+  --v-primary-foreground: #F5F3ED;
+  --v-accent: #C7A875;
+  --v-border-strong: #667583;
+  --v-focus-ring: #293746;
+  --v-tone-positive: #2F5D4A;
+  --v-tone-negative: #8A3B2E;
+  --v-tone-warning: #6E5210;
+  --v-tone-partial: #55531C;
+  --v-tone-context: #46506E;
+  --v-tone-neutral: #4F5D6A;
+  --v-tone-dated: #664F3F;
+/* end */
+  --v-surface-glass: rgb(245 243 237 / 0.68);
+  --v-surface-glass-strong: rgb(245 243 237 / 0.86);
+  --v-border-subtle: rgb(41 55 70 / 0.12);
+  --v-shadow-card: 0 1px 2px rgb(41 55 70 / 0.06), 0 12px 32px -12px rgb(41 55 70 / 0.18);
+  --v-shadow-raised: 0 2px 4px rgb(41 55 70 / 0.08), 0 24px 48px -16px rgb(41 55 70 / 0.28);
+  --v-glow-a: rgb(199 168 117 / 0.18);
+  --v-glow-b: rgb(169 183 174 / 0.30);
+  color-scheme: light;
+}
+
+/* tokens:dark */
+:root[data-theme="dark"] {
+  --v-background: #1F2A36;
+  --v-background-raised: #24303D;
+  --v-surface: #293746;
+  --v-foreground: #EAE7DF;
+  --v-muted-foreground: #B6C2BA;
+  --v-primary: #C7A875;
+  --v-primary-foreground: #1F2A36;
+  --v-accent: #C7A875;
+  --v-border-strong: #7D8B98;
+  --v-focus-ring: #C7A875;
+  --v-tone-positive: #93C8AC;
+  --v-tone-negative: #EBA696;
+  --v-tone-warning: #E2C27A;
+  --v-tone-partial: #D3CF8C;
+  --v-tone-context: #B0BCDD;
+  --v-tone-neutral: #B6C2BA;
+  --v-tone-dated: #D2B9A2;
+/* end */
+  --v-surface-glass: rgb(41 55 70 / 0.62);
+  --v-surface-glass-strong: rgb(41 55 70 / 0.86);
+  --v-border-subtle: rgb(234 231 223 / 0.10);
+  --v-shadow-card: 0 1px 2px rgb(0 0 0 / 0.20), 0 12px 32px -12px rgb(0 0 0 / 0.45);
+  --v-shadow-raised: 0 2px 4px rgb(0 0 0 / 0.25), 0 24px 48px -16px rgb(0 0 0 / 0.55);
+  --v-glow-a: rgb(199 168 117 / 0.10);
+  --v-glow-b: rgb(169 183 174 / 0.10);
+  color-scheme: dark;
+}
+
+/* Alto contraste: superficies opacas, bordes visibles y texto secundario igual que el principal. */
+:root[data-contrast="high"] {
+  --v-muted-foreground: var(--v-foreground);
+  --v-surface-glass: var(--v-surface);
+  --v-surface-glass-strong: var(--v-surface);
+  --v-border-subtle: var(--v-border-strong);
+  --v-glow-a: transparent;
+  --v-glow-b: transparent;
+}
+
+@theme inline {
+  --color-background: var(--v-background);
+  --color-background-raised: var(--v-background-raised);
+  --color-surface: var(--v-surface);
+  --color-foreground: var(--v-foreground);
+  --color-muted: var(--v-muted-foreground);
+  --color-primary: var(--v-primary);
+  --color-primary-foreground: var(--v-primary-foreground);
+  --color-accent: var(--v-accent);
+  --color-border: var(--v-border-subtle);
+  --color-border-strong: var(--v-border-strong);
+  --color-ring: var(--v-focus-ring);
+  --color-tone-positive: var(--v-tone-positive);
+  --color-tone-negative: var(--v-tone-negative);
+  --color-tone-warning: var(--v-tone-warning);
+  --color-tone-partial: var(--v-tone-partial);
+  --color-tone-context: var(--v-tone-context);
+  --color-tone-neutral: var(--v-tone-neutral);
+  --color-tone-dated: var(--v-tone-dated);
+
+  --font-sans: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, "Times New Roman", serif;
+
+  --shadow-card: var(--v-shadow-card);
+  --shadow-raised: var(--v-shadow-raised);
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Superficie de cristal: transparencia discreta, desenfoque y borde sutil. */
+@utility glass {
+  background-color: var(--v-surface-glass);
+  border: 1px solid var(--v-border-subtle);
+  box-shadow: var(--v-shadow-card);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(18px) saturate(1.15);
+}
+
+@utility glass-strong {
+  background-color: var(--v-surface-glass-strong);
+  border: 1px solid var(--v-border-subtle);
+  box-shadow: var(--v-shadow-raised);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+}
+
+/* Sin soporte de desenfoque: superficies opacas para mantener la legibilidad. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --v-surface-glass: var(--v-surface);
+    --v-surface-glass-strong: var(--v-surface);
+  }
+}
+
+/* Tamaño de texto configurable: todo el diseño usa rem, así que escala completo. */
+html { font-size: 100%; }
+html[data-text-size="grande"] { font-size: 115%; }
+html[data-text-size="muy-grande"] { font-size: 132%; }
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--v-background);
+    background-image:
+      radial-gradient(60rem 36rem at 8% -8%, var(--v-glow-a), transparent 62%),
+      radial-gradient(52rem 40rem at 105% 4%, var(--v-glow-b), transparent 60%);
+    background-attachment: fixed;
+    color: var(--v-foreground);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-serif);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  p { text-wrap: pretty; }
+
+  a { text-underline-offset: 0.2em; }
+
+  :focus-visible {
+    outline: 3px solid var(--v-focus-ring);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--v-accent) 45%, transparent);
+  }
+}
+
+/* Movimiento reducido: por preferencia del sistema (salvo que la persona elija "full") o por ajuste propio. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) *,
+  :root:not([data-motion="full"]) *::before,
+  :root:not([data-motion="full"]) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@keyframes v-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@utility animate-rise {
+  animation: v-rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}

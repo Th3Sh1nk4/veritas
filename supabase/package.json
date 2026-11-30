@@ -1,0 +1,13 @@
+{
+  "name": "@veritas/database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@veritas/shared": "workspace:*",
+    "@veritas/validation": "workspace:*"
+  }
+}

@@ -1,0 +1,27 @@
+node_modules/
+.pnpm-store/
+.turbo/
+.next/
+out/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# Tauri / Rust
+apps/app/src-tauri/target/
+apps/app/src-tauri/gen/
+
+# Supabase local
+supabase/.temp/
+supabase/.branches/
+
+# Secretos: nunca subir
+.env
+.env.*
+!.env.example
+
+.DS_Store
+Thumbs.db

@@ -1,0 +1,47 @@
+import { SECTIONS, type SectionId } from "@veritas/shared";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { AboutScreen, DonationsScreen, SectionScreen, SettingsScreen } from "../screens";
+
+/** Secciones servidas por esta ruta dinámica (inicio y verificar tienen página propia). */
+const ROUTED: SectionId[] = [
+  "actualidad",
+  "legislacion",
+  "historia",
+  "pensamiento-critico",
+  "biblioteca",
+  "datos",
+  "donaciones",
+  "ajustes",
+  "acerca",
+];
+
+function findSection(slug: string): SectionId | undefined {
+  return ROUTED.find((id) => SECTIONS[id].path === `/${slug}`);
+}
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return ROUTED.map((id) => ({ section: SECTIONS[id].path.slice(1) }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ section: string }> }): Promise<Metadata> {
+  const id = findSection((await params).section);
+  return id ? { title: SECTIONS[id].label, description: SECTIONS[id].description } : {};
+}
+
+export default async function Page({ params }: { params: Promise<{ section: string }> }) {
+  const id = findSection((await params).section);
+  if (!id) notFound();
+  switch (id) {
+    case "ajustes":
+      return <SettingsScreen />;
+    case "acerca":
+      return <AboutScreen />;
+    case "donaciones":
+      return <DonationsScreen />;
+    default:
+      return <SectionScreen sectionId={id} />;
+  }
+}

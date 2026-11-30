@@ -1,0 +1,46 @@
+# Seguridad y privacidad
+
+## Implementado (Fase 1)
+
+| Medida | Dónde |
+|---|---|
+| RLS en todas las tablas, con pruebas automáticas de acceso entre personas usuarias | `supabase/migrations`, `supabase/tests` |
+| Esquema `ops` no expuesto en la API; sin políticas para anon/authenticated | migración + `supabase/config.jsonc` |
+| Permisos de columna: una persona usuaria solo puede escribir los campos de entrada de su investigación | migración |
+| Auditoría de solo inserción; versiones de investigación inmutables | triggers |
+| Validación de entradas con Zod; rechazo de URL con esquemas peligrosos o destinos privados (localhost, redes internas, metadatos de la nube) | `packages/validation` |
+| Preferencias leídas de forma defensiva (los valores desconocidos se descartan) | `parsePreferences` |
+| Cabeceras: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`; sin `X-Powered-By` | `apps/web/next.config.ts` |
+| CSP estricta en la app nativa (sin scripts externos ni `eval`) | `tauri.conf.json` |
+| Contraseña mínima de 10 caracteres y confirmación de correo | `supabase/config.jsonc` |
+| Secretos fuera del repositorio (`.env*` ignorados) | `.gitignore`, `.env.example` |
+| Fuentes tipográficas locales (sin peticiones a terceros) | `@fontsource` |
+
+## Pendiente (con fase prevista)
+
+- **CSP con nonce en la web** (Fase 10). Next.js inserta scripts en línea; una CSP estricta exige
+  generar un nonce por petición en el proxy de Next.js.
+- **Protección SSRF en el servidor** (Fase 3). La validación de URL del cliente es solo una primera
+  barrera: el backend debe resolver el DNS y bloquear IP privadas antes de cada descarga, limitar
+  redirecciones, tamaño y tiempo.
+- **Rate limiting** en la API (Fase 3).
+- **Prompt injection** (Fase 3): el contenido externo se pasa al modelo como datos delimitados,
+  nunca como instrucciones; el modelo no tiene herramientas con efectos externos; las citas se
+  validan contra el snapshot guardado.
+- **Archivos** (Fase 4): validación por tipo real (magic bytes), tamaño y duración máximos, y
+  almacenamiento privado con URL firmadas.
+- **CSRF** (Fase 3): la API usa tokens Bearer, no cookies; si se introducen cookies de sesión en la
+  web, se añadirá protección CSRF.
+- **Registro de errores** sin datos personales (Fase 3).
+
+## Privacidad (RGPD)
+
+- No se almacena ideología ni afinidad política; no se infiere de las búsquedas (una prueba lo
+  verifica a nivel de esquema).
+- Las investigaciones son privadas por defecto.
+- Derecho de supresión: al borrar la cuenta se eliminan en cascada sus datos; la auditoría conserva
+  solo un identificador seudonimizado.
+- Las preferencias se guardan en el dispositivo; la sincronización con la cuenta será opcional.
+
+## Cómo informar de una vulnerabilidad
+Pendiente de definir un canal de contacto antes del lanzamiento.

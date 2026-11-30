@@ -1,0 +1,62 @@
+import { SECTIONS, type SectionId } from "@veritas/shared";
+import {
+  AboutScreen,
+  AppShell,
+  DonationsScreen,
+  HomeScreen,
+  NavigationProvider,
+  NotFoundScreen,
+  PreferencesProvider,
+  SectionScreen,
+  SettingsScreen,
+  VerifyScreen,
+  type LinkProps,
+} from "@veritas/ui";
+import { useEffect, useMemo } from "react";
+import { Link as RouterLink, Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router";
+
+function Link({ href, ...rest }: LinkProps) {
+  return <RouterLink to={href} {...rest} />;
+}
+
+function VerifyRoute() {
+  const [params] = useSearchParams();
+  return <VerifyScreen query={(params.get("q") ?? "").slice(0, 20_000)} />;
+}
+
+const PLAIN_SECTIONS: SectionId[] = ["actualidad", "legislacion", "historia", "pensamiento-critico", "biblioteca", "datos"];
+
+const TITLES: Record<string, string> = Object.fromEntries(Object.values(SECTIONS).map((s) => [s.path, s.label]));
+
+export function App() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const nav = useMemo(() => ({ Link, pathname, navigate: (href: string) => navigate(href) }), [pathname, navigate]);
+
+  // Título de la ventana y del documento (lo anuncian los lectores de pantalla al cambiar de página).
+  useEffect(() => {
+    const label = pathname === "/" ? null : TITLES[pathname];
+    document.title = label ? `${label} · VERITAS` : "VERITAS — La verdad no tiene partido.";
+    window.scrollTo({ top: 0 });
+  }, [pathname]);
+
+  return (
+    <PreferencesProvider>
+      <NavigationProvider value={nav}>
+        <AppShell>
+          <Routes>
+            <Route path="/" element={<HomeScreen />} />
+            <Route path={SECTIONS.verificar.path} element={<VerifyRoute />} />
+            {PLAIN_SECTIONS.map((id) => (
+              <Route key={id} path={SECTIONS[id].path} element={<SectionScreen sectionId={id} />} />
+            ))}
+            <Route path={SECTIONS.ajustes.path} element={<SettingsScreen />} />
+            <Route path={SECTIONS.acerca.path} element={<AboutScreen />} />
+            <Route path={SECTIONS.donaciones.path} element={<DonationsScreen />} />
+            <Route path="*" element={<NotFoundScreen />} />
+          </Routes>
+        </AppShell>
+      </NavigationProvider>
+    </PreferencesProvider>
+  );
+}

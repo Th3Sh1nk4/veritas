@@ -1,0 +1,26 @@
+{
+  "name": "veritas",
+  "private": true,
+  "description": "VERITAS — plataforma independiente de verificación, conocimiento y pensamiento crítico.",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev:web": "turbo run dev --filter=@veritas/web",
+    "dev:app": "turbo run dev --filter=@veritas/app",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "e2e": "pnpm --filter @veritas/web e2e"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@types/node": "^26.6.11",
+    "supabase": "^3.4.0",
+    "turbo": "^2.11.13",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
