@@ -3,10 +3,13 @@ import { createVeritasSupabase } from "@veritas/api-client";
 import {
   AboutScreen,
   AccountScreen,
+  AuditScreen,
+  DataScreen,
   AppShell,
   AuthProvider,
   DonationsScreen,
   HomeScreen,
+  InvestigationScreen,
   NavigationProvider,
   NotFoundScreen,
   PreferencesProvider,
@@ -16,10 +19,15 @@ import {
   type LinkProps,
 } from "@veritas/ui";
 import { useEffect, useMemo } from "react";
-import { Link as RouterLink, Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router";
+import { Link as RouterLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 
 function Link({ href, ...rest }: LinkProps) {
   return <RouterLink to={href} {...rest} />;
+}
+
+function InvestigationRoute() {
+  const { id = "" } = useParams();
+  return <InvestigationScreen key={id} id={id} />;
 }
 
 function VerifyRoute() {
@@ -28,7 +36,7 @@ function VerifyRoute() {
   return <VerifyScreen key={params.toString()} query={query} mode={params.get("modo") === "archivo" ? "archivo" : "texto"} />;
 }
 
-const PLAIN_SECTIONS: SectionId[] = ["actualidad", "legislacion", "historia", "pensamiento-critico", "biblioteca", "datos"];
+const PLAIN_SECTIONS: SectionId[] = ["actualidad", "legislacion", "historia", "pensamiento-critico", "biblioteca"];
 
 // Las apps nativas no pueden recibir los enlaces de los correos (eso llegará con los enlaces
 // profundos en la Fase 9): sin redirectTo, Supabase usa la «Site URL» del proyecto (la web).
@@ -59,11 +67,14 @@ export function App() {
             <Routes>
               <Route path="/" element={<HomeScreen />} />
               <Route path={SECTIONS.verificar.path} element={<VerifyRoute />} />
+              <Route path="/investigacion/:id" element={<InvestigationRoute />} />
               {PLAIN_SECTIONS.map((id) => (
                 <Route key={id} path={SECTIONS[id].path} element={<SectionScreen sectionId={id} />} />
               ))}
               <Route path={SECTIONS.ajustes.path} element={<SettingsScreen />} />
               <Route path={SECTIONS.cuenta.path} element={<AccountScreen />} />
+              <Route path={SECTIONS.auditoria.path} element={<AuditScreen />} />
+              <Route path={SECTIONS.datos.path} element={<DataScreen />} />
               <Route path={SECTIONS.acerca.path} element={<AboutScreen />} />
               <Route path={SECTIONS.donaciones.path} element={<DonationsScreen />} />
               <Route path="*" element={<NotFoundScreen />} />

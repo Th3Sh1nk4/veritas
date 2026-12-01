@@ -1,7 +1,7 @@
 import { SECTIONS, type SectionId } from "@veritas/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AboutScreen, AccountScreen, DonationsScreen, SectionScreen, SettingsScreen } from "../screens";
+import { AboutScreen, AccountScreen, AuditScreen, DataScreen, DonationsScreen, SectionScreen, SettingsScreen } from "../screens";
 
 /** Secciones servidas por esta ruta dinámica (inicio y verificar tienen página propia). */
 const ROUTED: SectionId[] = [
@@ -14,6 +14,7 @@ const ROUTED: SectionId[] = [
   "donaciones",
   "ajustes",
   "cuenta",
+  "auditoria",
   "acerca",
 ];
 
@@ -42,6 +43,10 @@ export default async function Page({ params }: { params: Promise<{ section: stri
       return <AboutScreen />;
     case "cuenta":
       return <AccountScreen />;
+    case "auditoria":
+      return <AuditScreen />;
+    case "datos":
+      return <DataScreen />;
     case "donaciones":
       return <DonationsScreen />;
     default:

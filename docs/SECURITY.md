@@ -23,13 +23,16 @@
 
 - **CSP con nonce en la web** (Fase 10). Next.js inserta scripts en línea; una CSP estricta exige
   generar un nonce por petición en el proxy de Next.js.
-- **Protección SSRF en el servidor** (Fase 3). La validación de URL del cliente es solo una primera
-  barrera: el backend debe resolver el DNS y bloquear IP privadas antes de cada descarga, limitar
-  redirecciones, tamaño y tiempo.
-- **Rate limiting** en la API (Fase 3).
-- **Prompt injection** (Fase 3): el contenido externo se pasa al modelo como datos delimitados,
-  nunca como instrucciones; el modelo no tiene herramientas con efectos externos; las citas se
-  validan contra el snapshot guardado.
+- ✅ **Protección SSRF** (`packages/research-engine/src/fetcher.ts`): resolución DNS y bloqueo de IP
+  privadas en cada petición y redirección; 5 MB, 15 s y 3 redirecciones como máximo. Pendiente:
+  ejecutar el trabajador en una red aislada (mitiga el «DNS rebinding»).
+- ✅ **Límite de uso**: 10 verificaciones por persona en 24 horas (trigger en la base de datos).
+- ✅ **Prompt injection**: el contenido externo va delimitado y marcado como dato; las etiquetas no
+  se pueden cerrar desde dentro; el modelo solo tiene herramientas de lectura (búsqueda y lectura web
+  de Anthropic); toda salida se valida con Zod; las citas se comprueban literalmente en la fuente; las
+  reglas de suficiencia se aplican en código después del modelo.
+- ✅ **Secretos del trabajador**: `SUPABASE_SERVICE_ROLE_KEY` y `ANTHROPIC_API_KEY` solo en el
+  servidor; el trabajador comprueba que la clave de Supabase es realmente de servidor.
 - **Archivos** (Fase 4): validación por tipo real (magic bytes), tamaño y duración máximos, y
   almacenamiento privado con URL firmadas.
 - **CSRF** (Fase 3): la API usa tokens Bearer, no cookies; si se introducen cookies de sesión en la

@@ -1,5 +1,6 @@
 import { BRAND, MANIFESTO, SECTIONS, VERDICTS, type SectionId } from "@veritas/shared";
-import { detectVerificationInput, VerificationInputSchema } from "@veritas/validation";
+import { createInvestigation, InvestigationError } from "@veritas/api-client";
+import { detectVerificationInput, VerificationInputSchema, type VerificationInput } from "@veritas/validation";
 import { ArrowRight, Paperclip, SearchCheck, ShieldCheck, Type } from "lucide-react";
 import { useState } from "react";
 import { Button, ButtonLink } from "../components/button";
@@ -13,7 +14,9 @@ import { PreferencesPanel } from "../components/preferences-panel";
 import { SearchBox } from "../components/search-box";
 import { VerdictBadge } from "../components/verdict-badge";
 import { SECTION_ICONS } from "../lib/icons";
+import { useAuth } from "../lib/auth";
 import { useNavigation } from "../lib/navigation-context";
+import { investigationHref, MyInvestigations } from "./investigation-screen";
 import { SECTION_PLANS } from "./section-plans";
 
 export function verifyHref(raw: string): string {
@@ -82,7 +85,7 @@ export function HomeScreen() {
           Explora
         </h2>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {(["legislacion", "historia", "pensamiento-critico", "actualidad", "biblioteca", "datos"] as const).map((id) => (
+          {(["auditoria", "legislacion", "historia", "pensamiento-critico", "actualidad", "biblioteca"] as const).map((id) => (
             <li key={id}>
               <SectionCard id={id} />
             </li>
@@ -102,7 +105,20 @@ export function VerifyScreen({ query = "", mode: initialMode = "texto" }: { quer
   const [fileSubmitted, setFileSubmitted] = useState(false);
   const trimmed = query.trim();
   const parsed = trimmed ? VerificationInputSchema.safeParse(detectVerificationInput(trimmed)) : null;
-  const plan = SECTION_PLANS.verificar!;
+  const { status: authStatus, client, user } = useAuth();
+  const [submit, setSubmit] = useState<SubmitState>({ kind: "idle" });
+
+  async function startVerification(input: VerificationInput) {
+    if (authStatus === "disabled" || authStatus === "misconfigured") return setSubmit({ kind: "unavailable" });
+    if (!client || !user) return setSubmit({ kind: "needs-account" });
+    setSubmit({ kind: "sending" });
+    try {
+      const id = await createInvestigation(client, user.id, input);
+      navigate(investigationHref(id));
+    } catch (e) {
+      setSubmit({ kind: "error", message: e instanceof InvestigationError ? e.message : "No se ha podido enviar la verificación." });
+    }
+  }
 
   return (
     <div>
@@ -145,7 +161,7 @@ export function VerifyScreen({ query = "", mode: initialMode = "texto" }: { quer
           defaultValue={query}
           size="compact"
           label="Afirmación, noticia o enlace"
-          onSubmit={(_, raw) => navigate(verifyHref(raw))}
+          onSubmit={(input) => void startVerification(input)}
         />
       ) : (
         <form
@@ -181,18 +197,11 @@ export function VerifyScreen({ query = "", mode: initialMode = "texto" }: { quer
         </GlassCard>
       )}
 
-      {mode === "texto" && parsed?.success && (
-        <GlassCard className="mt-6" role="status">
-          <h2 className="text-xl font-semibold">Recibido</h2>
-          <p className="mt-2">
-            Has introducido {parsed.data.kind === "url" ? "un enlace" : "un texto"}.{" "}
-            <strong>El motor de verificación aún no está activo</strong>, así que todavía no podemos darte un resultado. Tu
-            contenido no se ha analizado ni guardado.
-          </p>
-        </GlassCard>
-      )}
+      {mode === "texto" && <VerifyStatus state={submit} hasQuery={!!parsed?.success} />}
 
-      <PlannedFeature className="mt-6" title={plan.title} phase={SECTIONS.verificar.availableInPhase} items={plan.items} />
+      <HowItWorks />
+
+      <MyInvestigations />
 
       <section aria-labelledby="clasificaciones-title" className="mt-10">
         <h2 id="clasificaciones-title" className="mb-2 text-2xl font-semibold">
@@ -312,6 +321,91 @@ export function NotFoundScreen() {
       <ButtonLink href="/" className="mt-6">
         Volver al inicio
       </ButtonLink>
+    </GlassCard>
+  );
+}
+
+type SubmitState =
+  | { kind: "idle" }
+  | { kind: "sending" }
+  | { kind: "needs-account" }
+  | { kind: "unavailable" }
+  | { kind: "error"; message: string };
+
+function VerifyStatus({ state, hasQuery }: { state: SubmitState; hasQuery: boolean }) {
+  if (state.kind === "sending")
+    return (
+      <GlassCard className="mt-6" aria-busy="true">
+        <p role="status">Enviando la verificación…</p>
+      </GlassCard>
+    );
+  if (state.kind === "needs-account")
+    return (
+      <GlassCard className="mt-6" role="status">
+        <h2 className="text-xl font-semibold">Necesitas una cuenta gratuita</h2>
+        <p className="mt-2">
+          Cada verificación consulta fuentes y utiliza inteligencia artificial, lo que cuesta dinero de las donaciones. Con una
+          cuenta podemos poner un límite justo por persona y guardar tu historial.
+        </p>
+        <ButtonLink href="/cuenta" className="mt-4">
+          Entrar o crear una cuenta
+        </ButtonLink>
+      </GlassCard>
+    );
+  if (state.kind === "unavailable")
+    return (
+      <GlassCard className="mt-6" role="status">
+        <p>El verificador no está disponible en esta instalación porque las cuentas no están configuradas.</p>
+      </GlassCard>
+    );
+  if (state.kind === "error")
+    return (
+      <GlassCard className="mt-6">
+        <p role="alert" className="font-semibold text-tone-negative">
+          {state.message}
+        </p>
+      </GlassCard>
+    );
+  if (hasQuery)
+    return (
+      <p className="mt-3 text-muted" role="status">
+        Revisa el texto y pulsa «Verificar» para empezar la investigación.
+      </p>
+    );
+  return null;
+}
+
+function HowItWorks() {
+  const { Link } = useNavigation();
+  const steps = [
+    ["Identifica", "Separa las afirmaciones concretas y distingue hechos, opiniones, predicciones y acusaciones."],
+    ["Investiga", "Busca documentos originales, datos oficiales y estudios, a favor y en contra."],
+    ["Comprueba", "Descarga cada fuente y verifica que las citas aparecen literalmente. Las que no, se marcan."],
+    ["Concluye", "Clasifica cada afirmación solo si hay evidencia suficiente, explica por qué y muestra sus límites."],
+  ] as const;
+  return (
+    <GlassCard className="mt-8">
+      <h2 className="text-xl font-semibold">Cómo investiga VERITAS</h2>
+      <ol className="mt-4 grid gap-4 sm:grid-cols-2">
+        {steps.map(([title, text], i) => (
+          <li key={title} className="flex gap-3">
+            <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground">
+              {i + 1}
+            </span>
+            <span>
+              <strong className="block">{title}</strong>
+              {text}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-4 text-sm text-muted">
+        El análisis de imágenes, documentos PDF, audio y vídeo llegará en la Fase 4. Ya puedes usar las{" "}
+        <Link href="/auditoria-estadistica" className="font-semibold text-foreground underline">
+          herramientas de auditoría estadística
+        </Link>
+        .
+      </p>
     </GlassCard>
   );
 }

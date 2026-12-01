@@ -28,6 +28,8 @@ type Result = { error: string | null };
 interface AuthContextValue {
   status: AuthStatus;
   user: AuthUser | null;
+  /** Cliente de Supabase (null si las cuentas no están configuradas). */
+  client: VeritasSupabase | null;
   configError: string | null;
   syncStatus: SyncStatus;
   signIn: (email: string, password: string) => Promise<Result>;
@@ -186,6 +188,7 @@ export function AuthProvider({
     () => ({
       status,
       user,
+      client,
       configError: setup.status === "invalid" ? setup.message : null,
       syncStatus,
       signIn,
@@ -194,7 +197,7 @@ export function AuthProvider({
       requestPasswordReset,
       updatePassword,
     }),
-    [status, user, setup, syncStatus, signIn, signUp, signOut, requestPasswordReset, updatePassword],
+    [status, user, client, setup, syncStatus, signIn, signUp, signOut, requestPasswordReset, updatePassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

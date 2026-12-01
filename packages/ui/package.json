@@ -19,6 +19,8 @@
     "@veritas/api-client": "workspace:*",
     "@veritas/design-system": "workspace:*",
     "@veritas/shared": "workspace:*",
+    "@veritas/source-connectors": "workspace:*",
+    "@veritas/stats-audit": "workspace:*",
     "@veritas/validation": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

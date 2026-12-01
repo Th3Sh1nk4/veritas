@@ -1,0 +1,21 @@
+{
+  "name": "@veritas/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx --env-file=../../.env.local src/index.ts",
+    "once": "tsx --env-file=../../.env.local src/index.ts --once",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0",
+    "@supabase/supabase-js": "^2.119.2",
+    "@veritas/research-engine": "workspace:*",
+    "@veritas/validation": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}

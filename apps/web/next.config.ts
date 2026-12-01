@@ -25,7 +25,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   // Los paquetes internos se publican como TypeScript sin compilar.
-  transpilePackages: ["@veritas/ui", "@veritas/api-client", "@veritas/shared", "@veritas/validation", "@veritas/design-system"],
+  transpilePackages: ["@veritas/ui", "@veritas/api-client", "@veritas/stats-audit", "@veritas/source-connectors", "@veritas/shared", "@veritas/validation", "@veritas/design-system"],
   poweredByHeader: false,
   // Solo las dos variables PÚBLICAS de Supabase se incrustan en el código del navegador.
   env: {

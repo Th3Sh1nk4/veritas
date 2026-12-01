@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const PAGES = ["/", "/verificar", "/actualidad", "/legislacion", "/historia", "/pensamiento-critico", "/biblioteca", "/datos", "/donaciones", "/ajustes", "/cuenta", "/acerca", "/verificar?modo=archivo"];
+const PAGES = ["/", "/verificar", "/actualidad", "/legislacion", "/historia", "/pensamiento-critico", "/biblioteca", "/datos", "/donaciones", "/ajustes", "/cuenta", "/acerca", "/verificar?modo=archivo", "/auditoria-estadistica"];
 
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
@@ -33,8 +33,21 @@ test("el buscador del inicio lleva al verificador sin simular un resultado", asy
   await page.getByLabel("¿Qué quieres comprobar?").fill("Los salarios han subido un 20 %");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/verificar\?q=/);
-  await expect(page.getByRole("status")).toContainText("El motor de verificación aún no está activo");
   await expect(page.getByLabel("Afirmación, noticia o enlace")).toHaveValue("Los salarios han subido un 20 %");
+  await expect(page.getByText(/Revisa el texto y pulsa «Verificar»/)).toBeVisible();
+});
+
+test("sin sesión, verificar pide una cuenta gratuita en lugar de gastar recursos", async ({ page }) => {
+  await page.goto("/verificar?q=" + encodeURIComponent("Los salarios han subido un 20 %"));
+  await page.getByRole("button", { name: "Verificar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Necesitas una cuenta gratuita" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Entrar o crear una cuenta" })).toHaveAttribute("href", "/cuenta");
+});
+
+test("una investigación ajena o inexistente no se muestra", async ({ page }) => {
+  await page.goto("/investigacion/00000000-0000-4000-8000-000000000000");
+  // Consulta el Supabase real a través de Internet: margen mayor que el predeterminado (5 s).
+  await expect(page.getByRole("heading", { name: "No encontramos esta investigación" })).toBeVisible({ timeout: 15_000 });
 });
 
 test("el buscador muestra un error comprensible si está vacío", async ({ page }) => {
@@ -74,4 +87,29 @@ test("las cabeceras de seguridad están presentes", async ({ request }) => {
   expect(res.headers()["x-content-type-options"]).toBe("nosniff");
   expect(res.headers()["x-frame-options"]).toBe("DENY");
   expect(res.headers()["x-powered-by"]).toBeUndefined();
+});
+
+test("la auditoría estadística calcula con el IPC real del INE", async ({ page }) => {
+  await page.goto("/auditoria-estadistica");
+  // Datos reales del INE a través de Internet: margen mayor que el predeterminado.
+  await expect(page.getByText("Poder adquisitivo", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/serie IPC290751/)).toBeVisible();
+  await expect(page.getByText("× 10,0")).toBeVisible();
+});
+
+test("el explorador de datos muestra la tasa de paro real del INE con su fuente", async ({ page }) => {
+  await page.goto("/datos");
+  await expect(page.getByText(/Último dato · T\d 20\d\d/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/serie EPA423474/)).toBeVisible();
+  // Se pulsa la etiqueta visible, como haría una persona (el botón de radio está oculto visualmente).
+  await page.locator("label", { hasText: "Deuda pública" }).click();
+  await expect(page.getByRole("radio", { name: /Deuda pública/ })).toBeChecked();
+  await expect(page.getByText(/Actualizado por la fuente:/)).toBeVisible({ timeout: 20_000 });
+});
+
+test("el caso de estudio de los fijos discontinuos usa datos reales y separa lo pendiente", async ({ page }) => {
+  await page.goto("/auditoria-estadistica#caso-fijos-discontinuos");
+  await expect(page.getByText(/en el tercer trimestre de 2021 había unas [\d.]+ personas/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { name: "Lo que no hemos podido verificar" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /BOE-A-1985-4112/ })).toBeVisible();
 });

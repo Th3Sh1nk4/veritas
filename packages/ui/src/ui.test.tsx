@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
   AppShell,
+  AuthProvider,
   HomeScreen,
   NavigationProvider,
   PREFERENCES_STORAGE_KEY,
@@ -31,7 +32,9 @@ function renderWithProviders(ui: ReactNode, nav: Partial<NavigationAdapter> = {}
     navigate,
     ...render(
       <PreferencesProvider>
-        <NavigationProvider value={value}>{ui}</NavigationProvider>
+        <AuthProvider setup={{ status: "missing" }}>
+          <NavigationProvider value={value}>{ui}</NavigationProvider>
+        </AuthProvider>
       </PreferencesProvider>,
     ),
   };
@@ -101,9 +104,16 @@ describe("pantallas", () => {
     expect(navigate).toHaveBeenCalledWith("/verificar?q=Los%20salarios%20han%20subido%20un%2020%20%25");
   });
 
-  it("el verificador no simula resultados: avisa de que el motor no está activo", () => {
+  it("con un texto en la dirección, invita a revisarlo antes de enviar (no envía solo)", () => {
     renderWithProviders(<VerifyScreen query="El paro ha bajado" />);
-    expect(screen.getByRole("status")).toHaveTextContent("El motor de verificación aún no está activo");
+    expect(screen.getByLabelText("Afirmación, noticia o enlace")).toHaveValue("El paro ha bajado");
+    expect(screen.getByText(/Revisa el texto y pulsa «Verificar»/)).toBeInTheDocument();
+  });
+
+  it("sin cuentas configuradas, el verificador lo explica en lugar de simular un resultado", async () => {
+    renderWithProviders(<VerifyScreen query="El paro ha bajado" />);
+    await userEvent.click(screen.getByRole("button", { name: "Verificar" }));
+    expect(await screen.findByText(/no está disponible en esta instalación/)).toBeInTheDocument();
   });
 
   it.each([

@@ -1,8 +1,17 @@
 # API
 
-## Estado
-Todavía no existe una API propia (`backend/api` se crea en la Fase 2–3). Este documento recoge el
-diseño previsto; ningún endpoint descrito aquí está implementado.
+## Estado (Fase 3)
+Decisión: de momento **no hay API HTTP propia**. Las apps escriben directamente en Supabase, protegido
+por RLS, y el trabajo pesado lo hace un trabajador que lee una cola en Postgres:
+
+1. La app inserta en `research.investigations` (RLS: solo con sesión y a nombre propio; trigger de
+   límite diario).
+2. `apps/worker` toma el trabajo con `research.claim_next_investigation()` (solo `service_role`),
+   actualiza `stage` en cada etapa y guarda el informe con `research.save_investigation_report()`.
+3. La app consulta el estado cada 3 s y lee el informe (RLS).
+
+Se añadirá una API HTTP propia cuando haga falta algo que no encaje en este esquema (subida de
+archivos con URL firmadas, borrado de cuenta, datos estadísticos). Debajo sigue el diseño previsto.
 
 ## Diseño previsto
 

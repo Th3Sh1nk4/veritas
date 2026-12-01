@@ -4,28 +4,61 @@ Regla: **no se asume que existe una API sin comprobarla**, y cada integración s
 documentación oficial. Las fuentes no reciben puntuaciones de veracidad: se evalúa su utilidad para
 cada afirmación concreta.
 
-## Comprobaciones realizadas (2026-11-30)
+Código: [`packages/source-connectors`](../packages/source-connectors). Respuestas reales capturadas
+para las pruebas: [`test/fixtures`](../packages/source-connectors/test/fixtures/README.md).
 
-| Fuente | Petición | Resultado |
+## Fuentes activas (revisadas el 2026-12-01)
+
+| Fuente | Qué ofrece el conector | Licencia y atribución | Particularidades observadas |
+|---|---|---|---|
+| **BOE** | Sumario diario; búsqueda en legislación consolidada (título, texto, vigencia, fechas); metadatos y situación de una norma (vigente, derogada, anulada) | Condiciones de la Agencia Estatal BOE. «Fuente de los datos: Agencia Estatal Boletín Oficial del Estado» + enlace a boe.es. Los textos consolidados son informativos, no oficiales | Los días sin BOE devuelven 404 **en XML** aunque se pida JSON. El listado no incluye los indicadores de derogación: la situación solo es fiable con `/metadatos` |
+| **INE** (Tempus3) | Datos de una serie (últimos n periodos o intervalo de fechas) y sus metadatos legibles | CC BY 4.0. «Fuente: Sitio web del INE: www.ine.es» (o «Elaboración propia con datos…» si se transforman) | Fechas en milisegundos de la medianoche de Madrid. Una serie inexistente devuelve **500 con HTML** |
+| **Eurostat** | Cualquier conjunto de datos con filtros por dimensión y periodo, decodificado de JSON-stat 2.0 | Reutilización libre citando el conjunto de datos y la fecha de acceso | Las consultas grandes pueden responder 413 asíncrono («vuelve más tarde») |
+| **datos.gob.es** | Búsqueda en el catálogo por título, con la licencia propia de cada conjunto de datos | Condiciones generales (Ley 37/2007); cada conjunto de datos tiene su propia licencia **o no la indica** | Formatos heterogéneos según el organismo: tamaños como número o texto, formatos como URI u objeto, enlaces como texto o lista. Un conjunto de datos ilegible se omite y se cuenta, sin romper la página |
+
+Las atribuciones exactas y las condiciones están en
+[`src/attribution.ts`](../packages/source-connectors/src/attribution.ts): **todo dato mostrado en
+VERITAS debe ir acompañado de su atribución y de su fecha de actualización.**
+
+## Indicadores del explorador de datos
+
+| Indicador | Fuente y código | Cobertura comprobada (2026-12-02) |
 |---|---|---|
-| BOE: sumario | `GET https://www.boe.es/datosabiertos/api/boe/sumario/20261127` (Accept: application/json) | 200, JSON |
-| BOE: legislación consolidada | `GET https://www.boe.es/datosabiertos/api/legislacion-consolidada?limit=1` | 200, JSON |
-| INE: Tempus3 | `GET https://servicios.ine.es/wstempus/js/ES/OPERACIONES_DISPONIBLES` | 200, JSON |
-| datos.gob.es | `GET https://datos.gob.es/apidata/catalog/dataset.json?_pageSize=1` | 200, JSON |
-| Eurostat | `GET https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_manr?geo=ES&coicop=CP00&lastTimePeriod=1` | 200, JSON-stat |
-| Congreso | `GET https://www.congreso.es/es/datos-abiertos` | **403** a peticiones automatizadas |
+| Tasa de paro | INE `EPA423474` (tabla 65219), base 2021 | T1 2002 – T3 2026, trimestral |
+| Inflación anual | INE `IPC290750` (tabla 76134), base 2025 | ene 1962 – nov 2026 (avance), mensual. Los datos de 1962-1969 llegan sin «Fecha»: se reconstruye con año y periodo |
+| Índice IPC general | INE `IPC290751` (tabla 24077), base 2025 | ene 2002 – oct 2026, mensual (herramienta de poder adquisitivo) |
+| Asalariados fijos discontinuos | INE `EPA416748` (tabla 65197), base 2021 | T1 2002 – T3 2026, trimestral, miles |
+| Coste salarial por trabajador | INE `ETCL1527` (tabla 6038) | T1 2008 – T2 2026, trimestral, euros |
+| Precio de la vivienda | INE `IPV1209` (tabla 80270), base 2025 | T1 2007 – T2 2026, trimestral |
+| Deuda pública | Eurostat `gov_10q_ggdebt` (ES, PC_GDP, S13, GD) | hasta 2026-Q2 |
+| Población | Eurostat `demo_pjan` (ES, TOTAL, T) | hasta 2025 |
 
-Que respondan no significa que los conectores estén terminados. Antes de activar cada uno (Fase 5)
-hay que revisar:
+Las cuatro fuentes permiten consultas directas desde el navegador (`Access-Control-Allow-Origin: *`),
+así que el explorador lee los datos al momento, sin copiarlos.
 
-1. La documentación oficial de la API (parámetros, paginación, límites de uso).
-2. Las condiciones de reutilización y la licencia.
-3. Las pruebas con datos reales y la gestión de errores y cambios de formato.
+## Cómo se ha comprobado
 
-## Pendientes de incorporar
-Senado, Tribunal Constitucional, Tribunal de Cuentas, CGPJ, Fiscalía General del Estado, ministerios,
-comunidades autónomas y sus boletines, administraciones locales, EUR-Lex, Parlamento Europeo,
-Naciones Unidas. Medios de comunicación: RSS y condiciones de cada uno (Fase 6).
+- Documentación oficial leída: página de la API del BOE y sus guías en PDF; referencia de la API
+  JSON del INE; guías de la Statistics API de Eurostat; lista de endpoints de datos.gob.es.
+- Respuestas reales capturadas y usadas en 26 pruebas automáticas, incluidas caídas, tiempos de
+  espera, errores temporales con reintento y cambios de formato.
+- Pruebas en vivo: `pnpm --filter @veritas/source-connectors test:live`.
+- Barrido de robustez: 816 conjuntos de datos.gob.es (20 páginas, 10 búsquedas) y 18 sumarios del
+  BOE (4646 disposiciones). El barrido encontró tres variaciones de formato en datos.gob.es que se
+  han incorporado como pruebas.
 
-La semilla de la base de datos ([`supabase/seed.sql`](../supabase/seed.sql)) registra estas fuentes
-con `status = 'pending_review'` y el resultado literal de la comprobación.
+## Normas citadas en análisis
+
+| Norma | Identificador | Uso |
+|---|---|---|
+| Orden de 11 de marzo de 1985, criterios estadísticos para la medición del paro registrado | BOE-A-1985-4112 (localizada con el sumario del BOE del 14-03-1985; no está en la colección consolidada) | Caso de estudio de fijos discontinuos: la orden no menciona a este colectivo |
+| Real Decreto-ley 32/2021 (reforma laboral) | BOE-A-2021-21788 | Reescribe el artículo 16 del Estatuto de los Trabajadores (contrato fijo-discontinuo) |
+
+## Pendientes
+
+| Fuente | Estado |
+|---|---|
+| Ministerio de Trabajo / SEPE: demandantes de empleo con relación laboral (fijos discontinuos inactivos) | No localizado en las tablas del SEPE; las páginas de estadísticas del Ministerio fallan a las peticiones automáticas (error de certificado). Necesario para cerrar el caso de estudio |
+| Congreso de los Diputados | 403 a peticiones automatizadas. Hay que estudiar sus ficheros de datos abiertos; no se fuerza el acceso |
+| Senado, Tribunal Constitucional, Tribunal de Cuentas, CGPJ, Fiscalía, ministerios, boletines autonómicos, EUR-Lex, Parlamento Europeo, ONU | Por incorporar (cada una con su revisión de documentación y condiciones) |
+| Medios de comunicación (RSS) | Fase 6, revisando las condiciones de cada medio |

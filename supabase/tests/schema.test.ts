@@ -24,6 +24,7 @@ async function as<T = Record<string, unknown>>(
   return db.transaction(async (tx) => {
     await tx.exec(`set local role ${role}`);
     await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [userId ?? ""]);
+    await tx.query(`select set_config('request.jwt.claim.role', $1, true)`, [role]);
     const res = await tx.query<T>(sql, params);
     return res.rows;
   });

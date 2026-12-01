@@ -7,13 +7,13 @@ con pruebas automáticas en verde.
 |---|---|---|
 | 0 | Auditoría del entorno, arquitectura y plan | ✅ Completada |
 | 1 | Monorepositorio, sistema de diseño, componentes, navegación, responsive, esquema de base de datos, variables de entorno, documentación | ✅ Completada (ver «Límites» abajo) |
-| 2 | Inicio, buscador, entrada de contenido (texto, enlace, archivos), autenticación y sincronización de preferencias | 🟡 En curso (ver abajo) |
-| 3 | Motor de verificación (12 etapas), API, workers, evidencias, citas, informes, historial | Pendiente |
-| 4 | Auditoría estadística, OCR, transcripción, vídeo con marcas de tiempo | Pendiente |
-| 5 | Conectores BOE, Congreso, INE, datos.gob.es y Eurostat con datos reales (se adelantarán INE y BOE a la Fase 3–4) | Pendiente |
+| 2 | Inicio, buscador, entrada de contenido (texto, enlace, archivos), autenticación y sincronización de preferencias | ✅ Completada |
+| 3 | Motor de verificación (12 etapas), workers, evidencias, citas, informes, historial | 🟡 Construido y probado; falta la prueba real con la clave de IA |
+| 4 | Auditoría estadística, OCR, transcripción, vídeo con marcas de tiempo | 🟡 Auditoría estadística disponible; multimedia pendiente |
+| 5 | Conectores BOE, INE, Eurostat y datos.gob.es con datos reales | ✅ Completada (Congreso pendiente: bloquea peticiones automáticas) |
 | 6 | Actualidad y explorador legislativo | Pendiente |
 | 7 | Historia, pensamiento crítico y biblioteca | Pendiente |
-| 8 | Explorador de datos y donaciones | Pendiente |
+| 8 | Explorador de datos y donaciones | 🟡 Explorador disponible (6 indicadores); donaciones pendientes |
 | 9 | Compilación y pruebas en Windows, macOS, Android, iOS, iPadOS y web | Pendiente |
 | 10 | Seguridad, accesibilidad, rendimiento, revisión legal, distribución | Pendiente |
 
@@ -52,8 +52,53 @@ Pendiente:
 - Prueba de RLS entre dos cuentas reales (de momento cubierta por las pruebas en PGlite).
 - Enlaces de los correos dentro de las apps nativas (enlaces profundos, Fase 9).
 - Borrado de la cuenta desde la app (necesita la API con `service_role`, Fase 3).
-- Los estados de procesamiento y la pantalla de informe con los tres niveles de lectura se
-  construirán con el motor (Fase 3), para mostrarlos con datos reales y no simulados.
+
+## Fase 3: estado
+
+Hecho y probado:
+- Motor (`packages/research-engine`): extracción, investigación con búsqueda web, validación literal
+  de citas descargando cada fuente (con protección SSRF), conclusión y reglas deterministas de
+  suficiencia que la IA no puede saltarse.
+- Trabajador (`apps/worker`) con cola en Postgres, reintentos y registro del coste de cada investigación.
+- Guardado atómico de cada informe como versión nueva (`research.save_investigation_report`).
+- Límite de 10 verificaciones por persona y día. Cuenta obligatoria para verificar.
+- Pantallas: envío, progreso por etapas, informe con tres niveles de lectura, evidencias con estado
+  de validación, historial de versiones y «Tus verificaciones».
+
+Pendiente:
+- Prueba real con `ANTHROPIC_API_KEY` y medición del coste por verificación.
+- Despliegue del trabajador en un servidor (ahora se ejecuta en local).
+- Las fuentes en PDF aún no se validan automáticamente (Fase 4).
+
+## Fase 4: estado
+
+Hecho (sin IA, sin coste):
+- `packages/stats-audit`: nominal frente a real con medias anuales del IPC, años incompletos,
+  sensibilidad a la fecha de inicio, eje truncado (factor de mentira de Tufte), porcentaje frente a
+  puntos porcentuales y total frente a por habitante.
+- Pantalla `/auditoria-estadistica` con tres herramientas que leen el IPC real del INE (`IPC290751`).
+
+- Caso de estudio «¿baja el paro por los fijos discontinuos?» con cifras en directo del INE, normas
+  del BOE, lo no verificado y una valoración provisional (fecha del análisis en el código:
+  `CASE_FD_ANALYSIS_DATE`).
+
+Pendiente: obtener la cifra oficial de fijos discontinuos inactivos inscritos (Ministerio de Trabajo)
+y confirmar con el INE cómo clasifica la EPA a este colectivo fuera de temporada; OCR, transcripción, análisis de vídeo y lectura de gráficos en imágenes (requieren
+procesamiento en servidor y, en parte, IA); medias que ocultan diferencias (necesita datos de
+distribución); cambios de metodología entre series.
+
+## Fase 8: estado
+
+Hecho:
+- Explorador `/datos` con 6 indicadores oficiales leídos en directo: paro (EPA), inflación (IPC),
+  coste salarial (ETCL), precio de la vivienda (IPV), deuda pública y población (Eurostat).
+- Cada gráfico muestra fuente con atribución, código de serie, unidad, periodicidad, periodo,
+  fecha de actualización o de consulta, notas de metodología y enlace oficial; datos provisionales
+  diferenciados; tabla de datos; recorrido con teclado; comparación en gráficos separados.
+
+Pendiente: pensiones, sanidad, educación, seguridad e ingresos y gastos públicos (sin fuente
+conectada todavía); fecha de actualización de las series del INE (su API no la incluye en
+`DATOS_SERIE`); la página de donaciones.
 
 ## Skills de Claude Code
 Se crean cuando la fase que las usa empieza, para no tener instrucciones decorativas:
@@ -61,7 +106,9 @@ Se crean cuando la fase que las usa empieza, para no tener instrucciones decorat
 | Skill | Fase |
 |---|---|
 | veritas-ux-ui, veritas-accessibility, veritas-qa | 1 (creadas) |
-| veritas-fact-checking, veritas-source-audit | 3 |
-| veritas-statistical-audit, veritas-video-analysis, veritas-data-analysis | 4 |
+| veritas-fact-checking, veritas-source-audit | 3 (creadas) |
+| veritas-statistical-audit | 4 (creada) |
+| veritas-video-analysis | 4 |
+| veritas-data-analysis | 8 (creada) |
 | veritas-legal-research | 6 |
 | veritas-historical-research | 7 |

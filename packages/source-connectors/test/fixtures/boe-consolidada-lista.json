@@ -1,0 +1,68 @@
+{
+    "status": {
+        "code": "200",
+        "text": "ok"
+    },
+    "data": [
+        {
+            "fecha_actualizacion": "20261201T124526Z",
+            "identificador": "BOE-A-2024-22444",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "9575",
+                "texto": "Ministerio para la Transici\u00f3n Ecol\u00f3gica y el Reto Demogr\u00e1fico"
+            },
+            "rango": {
+                "codigo": "1350",
+                "texto": "Orden"
+            },
+            "fecha_disposicion": "20241024",
+            "numero_oficial": "TED\/1191\/2024",
+            "titulo": "Orden TED\/1191\/2024, de 24 de octubre, por la que se regulan los sistemas electr\u00f3nicos de control de los vol\u00famenes de agua utilizados por los aprovechamientos de agua, los retornos y los vertidos al dominio p\u00fablico hidr\u00e1ulico.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20241031",
+            "diario_numero": "263",
+            "fecha_vigencia": "20241101",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/o\/2024\/10\/24\/ted1191",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2024-22444"
+        },
+        {
+            "fecha_actualizacion": "20261201T122119Z",
+            "identificador": "BOE-A-2007-10868",
+            "ambito": {
+                "codigo": "1",
+                "texto": "Estatal"
+            },
+            "departamento": {
+                "codigo": "5251",
+                "texto": "Ministerio de Industria, Turismo y Comercio"
+            },
+            "rango": {
+                "codigo": "1350",
+                "texto": "Orden"
+            },
+            "fecha_disposicion": "20070524",
+            "numero_oficial": "ITC\/1522\/2007",
+            "titulo": "Orden ITC\/1522\/2007, de 24 de mayo, por la que se establece la regulaci\u00f3n de la garant\u00eda del origen de la electricidad procedente de fuentes de energ\u00eda renovables y de cogeneraci\u00f3n de alta eficiencia.",
+            "diario": "Bolet\u00edn Oficial del Estado",
+            "fecha_publicacion": "20070601",
+            "diario_numero": "131",
+            "fecha_vigencia": "20070602",
+            "vigencia_agotada": "N",
+            "estado_consolidacion": {
+                "codigo": "3",
+                "texto": "Finalizado"
+            },
+            "url_eli": "https:\/\/www.boe.es\/eli\/es\/o\/2007\/05\/24\/itc1522",
+            "url_html_consolidada": "https:\/\/www.boe.es\/buscar\/act.php?id=BOE-A-2007-10868"
+        }
+    ]
+}

@@ -15,6 +15,7 @@ export type SectionId =
   | "donaciones"
   | "ajustes"
   | "cuenta"
+  | "auditoria"
   | "acerca";
 
 export type SectionIcon =
@@ -124,6 +125,14 @@ export const SECTIONS: Record<SectionId, Section> = {
     icon: "settings",
     availableInPhase: 1,
   },
+  auditoria: {
+    id: "auditoria",
+    path: "/auditoria-estadistica",
+    label: "Auditoría estadística",
+    description: "Comprueba con datos oficiales si una cifra o un gráfico cuentan toda la verdad.",
+    icon: "chart",
+    availableInPhase: 4,
+  },
   cuenta: {
     id: "cuenta",
     path: "/cuenta",
@@ -164,6 +173,8 @@ export const MOBILE_TAB_NAV: readonly SectionId[] = ["inicio", "verificar", "act
 export function sectionForPath(pathname: string): Section | undefined {
   const clean = pathname.replace(/\/+$/, "") || "/";
   if (clean === "/") return SECTIONS.inicio;
+  // Los informes de investigación forman parte del apartado «Verificar».
+  if (clean.startsWith("/investigacion/")) return SECTIONS.verificar;
   return Object.values(SECTIONS).find(
     (s) => s.path !== "/" && (clean === s.path || clean.startsWith(`${s.path}/`)),
   );

@@ -4,8 +4,11 @@
 export {
   AboutScreen,
   AccountScreen,
+  AuditScreen,
+  DataScreen,
   DonationsScreen,
   HomeScreen,
+  InvestigationScreen,
   NotFoundScreen,
   SectionScreen,
   SettingsScreen,
