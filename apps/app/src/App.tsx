@@ -10,6 +10,7 @@ import {
   DonationsScreen,
   HomeScreen,
   InvestigationScreen,
+  LegislationScreen,
   NavigationProvider,
   NotFoundScreen,
   PreferencesProvider,
@@ -30,13 +31,19 @@ function InvestigationRoute() {
   return <InvestigationScreen key={id} id={id} />;
 }
 
+function LegislationRoute() {
+  const [params] = useSearchParams();
+  const id = params.get("id")?.slice(0, 40) ?? undefined;
+  return <LegislationScreen key={id ?? "buscar"} normId={id} />;
+}
+
 function VerifyRoute() {
   const [params] = useSearchParams();
   const query = (params.get("q") ?? "").slice(0, 20_000);
   return <VerifyScreen key={params.toString()} query={query} mode={params.get("modo") === "archivo" ? "archivo" : "texto"} />;
 }
 
-const PLAIN_SECTIONS: SectionId[] = ["actualidad", "legislacion", "historia", "pensamiento-critico", "biblioteca"];
+const PLAIN_SECTIONS: SectionId[] = ["actualidad", "historia", "pensamiento-critico", "biblioteca"];
 
 // Las apps nativas no pueden recibir los enlaces de los correos (eso llegará con los enlaces
 // profundos en la Fase 9): sin redirectTo, Supabase usa la «Site URL» del proyecto (la web).
@@ -75,6 +82,7 @@ export function App() {
               <Route path={SECTIONS.cuenta.path} element={<AccountScreen />} />
               <Route path={SECTIONS.auditoria.path} element={<AuditScreen />} />
               <Route path={SECTIONS.datos.path} element={<DataScreen />} />
+              <Route path={SECTIONS.legislacion.path} element={<LegislationRoute />} />
               <Route path={SECTIONS.acerca.path} element={<AboutScreen />} />
               <Route path={SECTIONS.donaciones.path} element={<DonationsScreen />} />
               <Route path="*" element={<NotFoundScreen />} />

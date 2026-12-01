@@ -11,7 +11,7 @@ con pruebas automáticas en verde.
 | 3 | Motor de verificación (12 etapas), workers, evidencias, citas, informes, historial | 🟡 Construido y probado; falta la prueba real con la clave de IA |
 | 4 | Auditoría estadística, OCR, transcripción, vídeo con marcas de tiempo | 🟡 Auditoría estadística disponible; multimedia pendiente |
 | 5 | Conectores BOE, INE, Eurostat y datos.gob.es con datos reales | ✅ Completada (Congreso pendiente: bloquea peticiones automáticas) |
-| 6 | Actualidad y explorador legislativo | Pendiente |
+| 6 | Actualidad y explorador legislativo | 🟡 Explorador legislativo disponible; actualidad pendiente |
 | 7 | Historia, pensamiento crítico y biblioteca | Pendiente |
 | 8 | Explorador de datos y donaciones | 🟡 Explorador disponible (6 indicadores); donaciones pendientes |
 | 9 | Compilación y pruebas en Windows, macOS, Android, iOS, iPadOS y web | Pendiente |
@@ -87,6 +87,19 @@ y confirmar con el INE cómo clasifica la EPA a este colectivo fuera de temporad
 procesamiento en servidor y, en parte, IA); medias que ocultan diferencias (necesita datos de
 distribución); cambios de metodología entre series.
 
+## Fase 6: estado
+
+Hecho:
+- `/legislacion`: búsqueda en la legislación consolidada del BOE (título, texto, solo vigentes),
+  ficha de cada norma con su situación según el BOE (vigente, derogada, anulada, vigencia agotada;
+  «sin confirmar» cuando el listado no lo indica), fechas, enlaces oficiales y ELI.
+- Texto artículo por artículo con la redacción vigente y las redacciones anteriores con sus fechas.
+- Normas posteriores que la modifican y anteriores a las que afecta.
+- Acceso directo a la Constitución. Aviso de carácter informativo en todas las pantallas.
+
+Pendiente: votaciones y tramitación (el Congreso bloquea las consultas automáticas), explicaciones
+en lenguaje sencillo (requieren IA), normativa autonómica y europea, agregador de actualidad.
+
 ## Fase 8: estado
 
 Hecho:
@@ -110,5 +123,5 @@ Se crean cuando la fase que las usa empieza, para no tener instrucciones decorat
 | veritas-statistical-audit | 4 (creada) |
 | veritas-video-analysis | 4 |
 | veritas-data-analysis | 8 (creada) |
-| veritas-legal-research | 6 |
+| veritas-legal-research | 6 (creada) |
 | veritas-historical-research | 7 |

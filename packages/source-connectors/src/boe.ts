@@ -1,3 +1,4 @@
+import { XMLParser } from "fast-xml-parser";
 import { z } from "zod";
 import {
   compactDateTimeToIso,
@@ -251,5 +252,155 @@ export class BoeClient {
     const parsed = NormaList.safeParse(await this.getJson(`/legislacion-consolidada/id/${id}/metadatos`));
     if (!parsed.success || !parsed.data.data[0]) throw formatError("boe", "metadatos");
     return toNorm(parsed.data.data[0]);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Texto consolidado y análisis (respuestas en XML; formatos comprobados con respuestas reales)
+// ---------------------------------------------------------------------------------------------
+
+export interface BoeTextBlockRef {
+  id: string;
+  title: string;
+  updatedAt: string | null;
+}
+
+export interface BoeParagraph {
+  /** Clase de párrafo del BOE: articulo, parrafo, parrafo_2, nota_pie, titulo… */
+  kind: string;
+  text: string;
+}
+
+export interface BoeBlockVersion {
+  /** Norma que introdujo esta redacción. */
+  normId: string;
+  publicationDate: string | null;
+  effectiveDate: string | null;
+  paragraphs: BoeParagraph[];
+}
+
+export interface BoeTextBlock {
+  id: string;
+  type: string;
+  title: string;
+  /** Versiones de más antigua a más reciente. La última es la redacción vigente consolidada. */
+  versions: BoeBlockVersion[];
+}
+
+export interface BoeRelation {
+  normId: string;
+  relation: string;
+  text: string;
+}
+
+export interface BoeAnalysis {
+  subjects: string[];
+  /** Normas anteriores afectadas por esta (deroga, modifica…). */
+  earlier: BoeRelation[];
+  /** Normas posteriores que afectan a esta (la modifican, derogan…). */
+  later: BoeRelation[];
+}
+
+const xml = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: "@_",
+  parseTagValue: false,
+  isArray: (name) => ["bloque", "anterior", "posterior", "materia", "nota"].includes(name),
+});
+
+const XML_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
+function decodeXmlText(s: string): string {
+  return s
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e: string) => {
+      if (e[0] === "#") {
+        const code = e[1]?.toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+        return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : m;
+      }
+      return XML_ENTITIES[e.toLowerCase()] ?? m;
+    })
+    .replace(/[ \t]+/g, " ")
+    .trim();
+}
+
+const attr = (attrs: string, name: string) => attrs.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1] ?? null;
+const BLOCK_ID = /^[A-Za-z0-9_-]{1,40}$/;
+const text = (v: unknown): string => (typeof v === "string" ? v : v && typeof v === "object" && "#text" in v ? String((v as { "#text": unknown })["#text"]) : "");
+
+export function parseBoeIndex(body: string): BoeTextBlockRef[] {
+  const j = xml.parse(body) as { response?: { data?: { bloque?: { id?: unknown; titulo?: unknown; fecha_actualizacion?: unknown }[] } } };
+  const blocks = j.response?.data?.bloque;
+  if (!Array.isArray(blocks)) throw formatError("boe", "índice del texto");
+  return blocks.map((b) => ({ id: text(b.id), title: text(b.titulo).trim(), updatedAt: compactDateToIso(text(b.fecha_actualizacion)) }));
+}
+
+export function parseBoeBlock(body: string): BoeTextBlock {
+  const head = body.match(/<bloque\s+([^>]*)>/);
+  if (!head) throw formatError("boe", "bloque de texto");
+  const versions: BoeBlockVersion[] = [];
+  for (const v of body.matchAll(/<version\s+([^>]*)>([\s\S]*?)<\/version>/g)) {
+    const paragraphs: BoeParagraph[] = [];
+    for (const p of v[2]!.matchAll(/<p(\s[^>]*)?>([\s\S]*?)<\/p>/g)) {
+      const t = decodeXmlText(p[2]!);
+      if (t) paragraphs.push({ kind: attr(p[1] ?? "", "class") ?? "parrafo", text: t });
+    }
+    versions.push({
+      normId: attr(v[1]!, "id_norma") ?? "",
+      publicationDate: compactDateToIso(attr(v[1]!, "fecha_publicacion")),
+      effectiveDate: compactDateToIso(attr(v[1]!, "fecha_vigencia")),
+      paragraphs,
+    });
+  }
+  versions.sort((a, b) => (a.effectiveDate ?? "").localeCompare(b.effectiveDate ?? ""));
+  return {
+    id: attr(head[1]!, "id") ?? "",
+    type: attr(head[1]!, "tipo") ?? "",
+    title: decodeXmlText(attr(head[1]!, "titulo") ?? ""),
+    versions,
+  };
+}
+
+export function parseBoeAnalysis(body: string): BoeAnalysis {
+  type Rel = { id_norma?: unknown; relacion?: unknown; texto?: unknown };
+  const j = xml.parse(body) as {
+    response?: { data?: { analisis?: { materias?: { materia?: unknown[] }; referencias?: { anteriores?: { anterior?: Rel[] }; posteriores?: { posterior?: Rel[] } } } } };
+  };
+  const a = j.response?.data?.analisis;
+  if (!a) throw formatError("boe", "análisis");
+  const rel = (r: Rel): BoeRelation => ({ normId: text(r.id_norma), relation: text(r.relacion).trim(), text: text(r.texto).trim() });
+  return {
+    subjects: (a.materias?.materia ?? []).map(text).filter(Boolean),
+    earlier: (a.referencias?.anteriores?.anterior ?? []).map(rel),
+    later: (a.referencias?.posteriores?.posterior ?? []).map(rel),
+  };
+}
+
+export class BoeTextClient {
+  constructor(private readonly http: HttpOptions = {}) {}
+
+  private async getXml(id: string, path: string): Promise<string> {
+    if (!BOE_ID.test(id)) throw new SourceError("boe", "invalid_input", "Identificador del BOE no válido (ejemplo: BOE-A-1978-31229).");
+    const raw = await httpGet("boe", `${BASE}/legislacion-consolidada/id/${id}${path}`, "application/xml", this.http);
+    if (raw.status === 404) throw new SourceError("boe", "not_found", "El BOE no tiene el texto consolidado de esa norma.", 404);
+    if (raw.status !== 200) throw new SourceError("boe", "http", `El BOE ha respondido con el código ${raw.status}.`, raw.status);
+    if (!raw.body.trimStart().startsWith("<")) throw formatError("boe", "XML");
+    return raw.body;
+  }
+
+  /** Índice de bloques (preámbulo, títulos, artículos, disposiciones…). */
+  async getIndex(id: string): Promise<BoeTextBlockRef[]> {
+    return parseBoeIndex(await this.getXml(id, "/texto/indice"));
+  }
+
+  /** Texto de un bloque con todas sus versiones. */
+  async getBlock(id: string, blockId: string): Promise<BoeTextBlock> {
+    if (!BLOCK_ID.test(blockId)) throw new SourceError("boe", "invalid_input", "Identificador de bloque no válido.");
+    return parseBoeBlock(await this.getXml(id, `/texto/bloque/${blockId}`));
+  }
+
+  /** Materias y relaciones con otras normas (qué modifica y quién la modifica). */
+  async getAnalysis(id: string): Promise<BoeAnalysis> {
+    return parseBoeAnalysis(await this.getXml(id, "/analisis"));
   }
 }

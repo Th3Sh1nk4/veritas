@@ -331,3 +331,47 @@ describe("INE: datos anteriores a 1970 sin fecha", () => {
     expect((await ine.getSeriesData("IPC290750")).points[0]).toMatchObject({ date: "1962-01-01", value: 0.4 });
   });
 });
+
+describe("BOE: texto consolidado", () => {
+  it("lee el índice real de la Constitución", async () => {
+    const { BoeTextClient } = await import("../src/index");
+    const boe = new BoeTextClient({ ...fast, fetchImpl: serve([[/texto\/indice$/, { file: "boe-indice-constitucion.xml", type: "application/xml" }]]) as never });
+    const index = await boe.getIndex("BOE-A-1978-31229");
+    expect(index).toHaveLength(210);
+    expect(index[2]).toEqual({ id: "a1", title: "Artículo 1", updatedAt: "1978-12-29" });
+  });
+
+  it("lee el artículo 1 con sus párrafos", async () => {
+    const { parseBoeBlock } = await import("../src/index");
+    const b = parseBoeBlock(fixture("boe-bloque-constitucion-a1.xml"));
+    expect(b).toMatchObject({ id: "a1", type: "precepto", title: "Artículo 1" });
+    expect(b.versions).toHaveLength(1);
+    expect(b.versions[0]!.paragraphs.map((p) => p.kind)).toEqual(["articulo", "parrafo", "parrafo", "parrafo"]);
+    expect(b.versions[0]!.paragraphs[1]!.text).toMatch(/^1\. España se constituye en un Estado social y democrático de Derecho/);
+  });
+
+  it("conserva las versiones históricas de un artículo reformado (art. 135)", async () => {
+    const { parseBoeBlock } = await import("../src/index");
+    const b = parseBoeBlock(fixture("boe-bloque-constitucion-a135.xml"));
+    expect(b.versions.map((v) => [v.normId, v.effectiveDate])).toEqual([
+      ["BOE-A-1978-31229", "1978-12-29"],
+      ["BOE-A-2011-15210", "2011-09-27"],
+    ]);
+    expect(b.versions[1]!.paragraphs.some((p) => p.kind.startsWith("nota_pie"))).toBe(true);
+  });
+
+  it("lee las normas que modifican y las que deroga", async () => {
+    const { parseBoeAnalysis } = await import("../src/index");
+    const a = parseBoeAnalysis(fixture("boe-analisis-constitucion.xml"));
+    expect(a.subjects).toEqual(["Constitución Española"]);
+    expect(a.later[0]).toEqual({ normId: "BOE-A-2026-10881", relation: "SE MODIFICA", text: "el art. 69.3, por Reforma de 19 de mayo de 2026" });
+    expect(a.earlier.some((r) => r.relation === "DEROGA" && /Fuero de los Españoles/.test(r.text))).toBe(true);
+  });
+
+  it("rechaza bloques con caracteres no permitidos y detecta respuestas que no son XML", async () => {
+    const { BoeTextClient } = await import("../src/index");
+    await expect(new BoeTextClient().getBlock("BOE-A-1978-31229", "../x")).rejects.toMatchObject({ kind: "invalid_input" });
+    const boe = new BoeTextClient({ ...fast, fetchImpl: serve([[/./, { body: "{}", type: "application/json" }]]) as never });
+    await expect(boe.getIndex("BOE-A-1978-31229")).rejects.toMatchObject({ kind: "format" });
+  });
+});

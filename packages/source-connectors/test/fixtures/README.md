@@ -23,3 +23,6 @@ desactualizados. Para comprobar las APIs en vivo: `pnpm --filter @veritas/source
 | datosgob-titulo-empleo.json | GET https://datos.gob.es/apidata/catalog/dataset/title/empleo?_pageSize=2 |
 | datosgob-titulo-paro.json | GET …/dataset/title/paro?_pageSize=3&_page=0 (formatos como objeto, sin licencia, byteSize ausente) |
 | datosgob-titulo-poblacion-p1.json | GET …/dataset/title/poblacion?_pageSize=50&_page=1 (accessURL como lista) |
+| boe-bloque-constitucion-a1.xml | GET …/legislacion-consolidada/id/BOE-A-1978-31229/texto/bloque/a1 (Accept: application/xml) |
+| boe-bloque-constitucion-a135.xml | Igual para el artículo 135 (dos versiones: 1978 y reforma de 2011) |
+| boe-analisis-constitucion.xml | GET …/legislacion-consolidada/id/BOE-A-1978-31229/analisis |

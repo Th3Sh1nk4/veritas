@@ -62,3 +62,15 @@ describe.skipIf(!live)("indicadores del explorador en vivo", () => {
     }
   }, 120_000);
 });
+
+describe.skipIf(!live)("BOE: texto consolidado en vivo", () => {
+  it("índice, un artículo y análisis de la Constitución", async () => {
+    const { BoeTextClient } = await import("../src/index");
+    const boe = new BoeTextClient();
+    const index = await boe.getIndex("BOE-A-1978-31229");
+    expect(index.find((b) => b.id === "a14")?.title).toBe("Artículo 14");
+    const a14 = await boe.getBlock("BOE-A-1978-31229", "a14");
+    expect(a14.versions.at(-1)!.paragraphs.map((p) => p.text).join(" ")).toMatch(/Los españoles son iguales ante la ley/);
+    expect((await boe.getAnalysis("BOE-A-1978-31229")).later.length).toBeGreaterThan(0);
+  });
+});

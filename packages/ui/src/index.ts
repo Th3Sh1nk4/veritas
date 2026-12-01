@@ -18,5 +18,6 @@ export * from "./screens/investigation-screen";
 export * from "./screens/audit-screen";
 export * from "./screens/case-fijos-discontinuos";
 export * from "./screens/data-screen";
+export * from "./screens/legislation-screen";
 export * from "./components/line-chart";
 export * from "./lib/auth";

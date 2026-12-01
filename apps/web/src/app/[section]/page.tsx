@@ -1,7 +1,7 @@
 import { SECTIONS, type SectionId } from "@veritas/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AboutScreen, AccountScreen, AuditScreen, DataScreen, DonationsScreen, SectionScreen, SettingsScreen } from "../screens";
+import { AboutScreen, AccountScreen, AuditScreen, DataScreen, LegislationScreen, DonationsScreen, SectionScreen, SettingsScreen } from "../screens";
 
 /** Secciones servidas por esta ruta dinámica (inicio y verificar tienen página propia). */
 const ROUTED: SectionId[] = [
@@ -33,7 +33,13 @@ export async function generateMetadata({ params }: { params: Promise<{ section: 
   return id ? { title: SECTIONS[id].label, description: SECTIONS[id].description } : {};
 }
 
-export default async function Page({ params }: { params: Promise<{ section: string }> }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ section: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const id = findSection((await params).section);
   if (!id) notFound();
   switch (id) {
@@ -47,6 +53,11 @@ export default async function Page({ params }: { params: Promise<{ section: stri
       return <AuditScreen />;
     case "datos":
       return <DataScreen />;
+    case "legislacion": {
+      const normId = (await searchParams).id;
+      const value = typeof normId === "string" ? normId.slice(0, 40) : undefined;
+      return <LegislationScreen key={value ?? "buscar"} normId={value} />;
+    }
     case "donaciones":
       return <DonationsScreen />;
     default:

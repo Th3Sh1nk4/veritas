@@ -9,6 +9,7 @@ export {
   DonationsScreen,
   HomeScreen,
   InvestigationScreen,
+  LegislationScreen,
   NotFoundScreen,
   SectionScreen,
   SettingsScreen,

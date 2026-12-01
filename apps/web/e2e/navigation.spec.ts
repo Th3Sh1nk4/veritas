@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const PAGES = ["/", "/verificar", "/actualidad", "/legislacion", "/historia", "/pensamiento-critico", "/biblioteca", "/datos", "/donaciones", "/ajustes", "/cuenta", "/acerca", "/verificar?modo=archivo", "/auditoria-estadistica"];
+const PAGES = ["/", "/verificar", "/actualidad", "/legislacion", "/historia", "/pensamiento-critico", "/biblioteca", "/datos", "/donaciones", "/ajustes", "/cuenta", "/acerca", "/verificar?modo=archivo", "/auditoria-estadistica", "/legislacion?id=BOE-A-1978-31229"];
 
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
@@ -112,4 +112,20 @@ test("el caso de estudio de los fijos discontinuos usa datos reales y separa lo 
   await expect(page.getByText(/en el tercer trimestre de 2021 había unas [\d.]+ personas/)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("heading", { name: "Lo que no hemos podido verificar" })).toBeVisible();
   await expect(page.getByRole("link", { name: /BOE-A-1985-4112/ })).toBeVisible();
+});
+
+test("la Constitución se lee desde el BOE real con su situación y su texto", async ({ page }) => {
+  await page.goto("/legislacion?id=BOE-A-1978-31229");
+  await expect(page.getByRole("heading", { name: "Constitución Española." })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Vigente", { exact: true })).toBeVisible();
+  await expect(page.getByText(/España se constituye en un Estado social y democrático de Derecho/)).toBeVisible({ timeout: 20_000 });
+  await page.getByLabel("Ir a").selectOption("a14");
+  await expect(page.getByText(/Los españoles son iguales ante la ley/)).toBeVisible({ timeout: 20_000 });
+});
+
+test("la búsqueda de legislación devuelve normas reales del BOE", async ({ page }) => {
+  await page.goto("/legislacion");
+  await page.getByLabel("Palabras del título").fill("vivienda");
+  await page.getByRole("button", { name: /Buscar en el BOE/ }).click();
+  await expect(page.getByText(/\d+ resultados, de más reciente a más antiguo/)).toBeVisible({ timeout: 20_000 });
 });
