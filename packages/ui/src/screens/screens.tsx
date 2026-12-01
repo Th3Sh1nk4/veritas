@@ -1,8 +1,11 @@
 import { BRAND, MANIFESTO, SECTIONS, VERDICTS, type SectionId } from "@veritas/shared";
 import { detectVerificationInput, VerificationInputSchema } from "@veritas/validation";
-import { ArrowRight, ShieldCheck } from "lucide-react";
-import { ButtonLink } from "../components/button";
+import { ArrowRight, Paperclip, SearchCheck, ShieldCheck, Type } from "lucide-react";
+import { useState } from "react";
+import { Button, ButtonLink } from "../components/button";
 import { GlassCard } from "../components/card";
+import { FilePicker, type ValidFile } from "../components/file-picker";
+import { cn } from "../lib/cn";
 import { LogoMark } from "../components/logo";
 import { PageHeader } from "../components/page-header";
 import { PlannedFeature } from "../components/planned-feature";
@@ -51,8 +54,9 @@ export function HomeScreen() {
         <p className="mt-2 text-lg text-muted">{BRAND.secondaryMotto}</p>
         <SearchBox className="mt-10 max-w-3xl text-left" onSubmit={(_, raw) => navigate(verifyHref(raw))} />
         <div className="mt-2 flex flex-wrap justify-center gap-3">
-          <ButtonLink href={SECTIONS.verificar.path} variant="secondary">
-            Iniciar una verificación guiada
+          <ButtonLink href={`${SECTIONS.verificar.path}?modo=archivo`} variant="secondary">
+            <Paperclip aria-hidden="true" />
+            Verificar una imagen, documento o vídeo
           </ButtonLink>
           <ButtonLink href={SECTIONS.acerca.path} variant="ghost">
             Cómo trabajamos
@@ -89,8 +93,13 @@ export function HomeScreen() {
   );
 }
 
-export function VerifyScreen({ query = "" }: { query?: string }) {
+export type VerifyMode = "texto" | "archivo";
+
+export function VerifyScreen({ query = "", mode: initialMode = "texto" }: { query?: string; mode?: VerifyMode }) {
   const { navigate } = useNavigation();
+  const [mode, setMode] = useState<VerifyMode>(query.trim() ? "texto" : initialMode);
+  const [file, setFile] = useState<ValidFile | null>(null);
+  const [fileSubmitted, setFileSubmitted] = useState(false);
   const trimmed = query.trim();
   const parsed = trimmed ? VerificationInputSchema.safeParse(detectVerificationInput(trimmed)) : null;
   const plan = SECTION_PLANS.verificar!;
@@ -98,15 +107,81 @@ export function VerifyScreen({ query = "" }: { query?: string }) {
   return (
     <div>
       <PageHeader sectionId="verificar" />
-      <SearchBox
-        key={query}
-        defaultValue={query}
-        size="compact"
-        label="Afirmación, noticia o enlace"
-        onSubmit={(_, raw) => navigate(verifyHref(raw))}
-      />
 
-      {parsed?.success && (
+      <fieldset className="mb-6">
+        <legend className="mb-3 text-lg font-semibold">¿Qué quieres verificar?</legend>
+        <div className="glass inline-flex flex-wrap gap-1 rounded-2xl p-1">
+          {(
+            [
+              ["texto", "Texto o enlace", Type],
+              ["archivo", "Imagen, documento, audio o vídeo", Paperclip],
+            ] as const
+          ).map(([value, label, Icon]) => (
+            <label
+              key={value}
+              className={cn(
+                "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-4 font-semibold transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                mode === value ? "bg-primary text-primary-foreground shadow-card" : "hover:bg-foreground/8",
+              )}
+            >
+              <input
+                type="radio"
+                name="verify-mode"
+                value={value}
+                checked={mode === value}
+                onChange={() => setMode(value)}
+                className="sr-only"
+              />
+              <Icon aria-hidden="true" className="size-5" />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {mode === "texto" ? (
+        <SearchBox
+          key={query}
+          defaultValue={query}
+          size="compact"
+          label="Afirmación, noticia o enlace"
+          onSubmit={(_, raw) => navigate(verifyHref(raw))}
+        />
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (file) setFileSubmitted(true);
+          }}
+          className="flex flex-col gap-4"
+        >
+          <FilePicker
+            value={file}
+            onChange={(f) => {
+              setFile(f);
+              setFileSubmitted(false);
+            }}
+          />
+          {file && (
+            <Button type="submit" size="lg" className="self-start">
+              <SearchCheck aria-hidden="true" />
+              Verificar archivo
+            </Button>
+          )}
+        </form>
+      )}
+
+      {mode === "archivo" && file && fileSubmitted && (
+        <GlassCard className="mt-6" role="status">
+          <h2 className="text-xl font-semibold">Archivo comprobado</h2>
+          <p className="mt-2">
+            {file.type.label} válido. <strong>El análisis de archivos aún no está activo</strong> (llegará en la Fase 4).
+            El archivo no se ha subido ni guardado: sigue solo en tu dispositivo.
+          </p>
+        </GlassCard>
+      )}
+
+      {mode === "texto" && parsed?.success && (
         <GlassCard className="mt-6" role="status">
           <h2 className="text-xl font-semibold">Recibido</h2>
           <p className="mt-2">

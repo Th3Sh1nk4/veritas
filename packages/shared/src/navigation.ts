@@ -14,6 +14,7 @@ export type SectionId =
   | "datos"
   | "donaciones"
   | "ajustes"
+  | "cuenta"
   | "acerca";
 
 export type SectionIcon =
@@ -27,6 +28,7 @@ export type SectionIcon =
   | "chart"
   | "heart"
   | "settings"
+  | "user"
   | "info";
 
 export interface Section {
@@ -122,6 +124,14 @@ export const SECTIONS: Record<SectionId, Section> = {
     icon: "settings",
     availableInPhase: 1,
   },
+  cuenta: {
+    id: "cuenta",
+    path: "/cuenta",
+    label: "Mi cuenta",
+    description: "Opcional. Guarda tus ajustes y, más adelante, tus investigaciones en todos tus dispositivos.",
+    icon: "user",
+    availableInPhase: 2,
+  },
   acerca: {
     id: "acerca",
     path: "/acerca",
@@ -145,7 +155,7 @@ export const PRIMARY_NAV: readonly SectionId[] = [
 ];
 
 /** Navegación secundaria (siempre visible, separada de la principal). */
-export const SECONDARY_NAV: readonly SectionId[] = ["donaciones", "ajustes", "acerca"];
+export const SECONDARY_NAV: readonly SectionId[] = ["cuenta", "ajustes", "donaciones", "acerca"];
 
 /** Accesos rápidos de la barra inferior en móvil (el cuarto botón abre el menú completo). */
 export const MOBILE_TAB_NAV: readonly SectionId[] = ["inicio", "verificar", "actualidad"];

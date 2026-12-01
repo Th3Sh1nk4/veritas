@@ -16,6 +16,7 @@
     "react-dom": "^19.0.0"
   },
   "dependencies": {
+    "@veritas/api-client": "workspace:*",
     "@veritas/design-system": "workspace:*",
     "@veritas/shared": "workspace:*",
     "@veritas/validation": "workspace:*",

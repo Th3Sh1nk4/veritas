@@ -38,6 +38,8 @@ interface PreferencesContextValue {
   /** false hasta haber leído el almacenamiento local (evita mostrar valores incorrectos al hidratar). */
   ready: boolean;
   setPreference: <K extends keyof UserPreferences>(key: K, value: UserPreferences[K]) => void;
+  /** Sustituye todas las preferencias (p. ej. al traerlas de la cuenta). */
+  replacePreferences: (next: UserPreferences) => void;
   resetPreferences: () => void;
 }
 
@@ -86,14 +88,19 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     [persist],
   );
 
-  const resetPreferences = useCallback(() => {
-    setPreferences(DEFAULT_PREFERENCES);
-    persist(DEFAULT_PREFERENCES);
-  }, [persist]);
+  const replacePreferences = useCallback(
+    (next: UserPreferences) => {
+      setPreferences(next);
+      persist(next);
+    },
+    [persist],
+  );
+
+  const resetPreferences = useCallback(() => replacePreferences(DEFAULT_PREFERENCES), [replacePreferences]);
 
   const value = useMemo(
-    () => ({ preferences, ready, setPreference, resetPreferences }),
-    [preferences, ready, setPreference, resetPreferences],
+    () => ({ preferences, ready, setPreference, replacePreferences, resetPreferences }),
+    [preferences, ready, setPreference, replacePreferences, resetPreferences],
   );
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;

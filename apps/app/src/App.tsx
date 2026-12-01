@@ -1,7 +1,10 @@
 import { SECTIONS, type SectionId } from "@veritas/shared";
+import { createVeritasSupabase } from "@veritas/api-client";
 import {
   AboutScreen,
+  AccountScreen,
   AppShell,
+  AuthProvider,
   DonationsScreen,
   HomeScreen,
   NavigationProvider,
@@ -21,10 +24,18 @@ function Link({ href, ...rest }: LinkProps) {
 
 function VerifyRoute() {
   const [params] = useSearchParams();
-  return <VerifyScreen query={(params.get("q") ?? "").slice(0, 20_000)} />;
+  const query = (params.get("q") ?? "").slice(0, 20_000);
+  return <VerifyScreen key={params.toString()} query={query} mode={params.get("modo") === "archivo" ? "archivo" : "texto"} />;
 }
 
 const PLAIN_SECTIONS: SectionId[] = ["actualidad", "legislacion", "historia", "pensamiento-critico", "biblioteca", "datos"];
+
+// Las apps nativas no pueden recibir los enlaces de los correos (eso llegará con los enlaces
+// profundos en la Fase 9): sin redirectTo, Supabase usa la «Site URL» del proyecto (la web).
+const supabase = createVeritasSupabase({
+  url: import.meta.env.NEXT_PUBLIC_SUPABASE_URL,
+  anonKey: import.meta.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+});
 
 const TITLES: Record<string, string> = Object.fromEntries(Object.values(SECTIONS).map((s) => [s.path, s.label]));
 
@@ -42,21 +53,24 @@ export function App() {
 
   return (
     <PreferencesProvider>
-      <NavigationProvider value={nav}>
-        <AppShell>
-          <Routes>
-            <Route path="/" element={<HomeScreen />} />
-            <Route path={SECTIONS.verificar.path} element={<VerifyRoute />} />
-            {PLAIN_SECTIONS.map((id) => (
-              <Route key={id} path={SECTIONS[id].path} element={<SectionScreen sectionId={id} />} />
-            ))}
-            <Route path={SECTIONS.ajustes.path} element={<SettingsScreen />} />
-            <Route path={SECTIONS.acerca.path} element={<AboutScreen />} />
-            <Route path={SECTIONS.donaciones.path} element={<DonationsScreen />} />
-            <Route path="*" element={<NotFoundScreen />} />
-          </Routes>
-        </AppShell>
-      </NavigationProvider>
+      <AuthProvider setup={supabase}>
+        <NavigationProvider value={nav}>
+          <AppShell>
+            <Routes>
+              <Route path="/" element={<HomeScreen />} />
+              <Route path={SECTIONS.verificar.path} element={<VerifyRoute />} />
+              {PLAIN_SECTIONS.map((id) => (
+                <Route key={id} path={SECTIONS[id].path} element={<SectionScreen sectionId={id} />} />
+              ))}
+              <Route path={SECTIONS.ajustes.path} element={<SettingsScreen />} />
+              <Route path={SECTIONS.cuenta.path} element={<AccountScreen />} />
+              <Route path={SECTIONS.acerca.path} element={<AboutScreen />} />
+              <Route path={SECTIONS.donaciones.path} element={<DonationsScreen />} />
+              <Route path="*" element={<NotFoundScreen />} />
+            </Routes>
+          </AppShell>
+        </NavigationProvider>
+      </AuthProvider>
     </PreferencesProvider>
   );
 }

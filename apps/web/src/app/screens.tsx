@@ -3,6 +3,7 @@
 // Frontera de cliente: las pantallas compartidas usan hooks de React.
 export {
   AboutScreen,
+  AccountScreen,
   DonationsScreen,
   HomeScreen,
   NotFoundScreen,

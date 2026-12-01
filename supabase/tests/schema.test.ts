@@ -203,6 +203,27 @@ describe("RLS: investigaciones", () => {
   });
 });
 
+describe("registro", () => {
+  const id = "00000000-0000-4000-8000-0000000000cc";
+
+  it("al registrarse se crea un perfil vacío, pero no preferencias", async () => {
+    await db.query(`insert into auth.users (id) values ($1)`, [id]);
+    expect(await as("authenticated", `select id, display_name from user_data.profiles`, [], id)).toEqual([{ id, display_name: null }]);
+    expect(await as("authenticated", `select * from user_data.user_preferences`, [], id)).toHaveLength(0);
+  });
+
+  it("la función del trigger no se puede invocar desde la API", async () => {
+    await expectError(as("authenticated", `select user_data.handle_new_user()`, [], USER_A), /permission denied|trigger functions/);
+  });
+
+  it("la persona puede guardar sus preferencias con upsert", async () => {
+    const sql = `insert into user_data.user_preferences (user_id, text_size) values ($1, 'grande')
+                 on conflict (user_id) do update set text_size = excluded.text_size returning text_size`;
+    expect(await as("authenticated", sql, [id], id)).toEqual([{ text_size: "grande" }]);
+    expect(await as("authenticated", sql.replace("'grande'", "'muy-grande'"), [id], id)).toEqual([{ text_size: "muy-grande" }]);
+  });
+});
+
 describe("RLS: datos de usuario y operación", () => {
   it("cada persona solo accede a sus preferencias", async () => {
     await as("authenticated", `insert into user_data.user_preferences (user_id, theme) values ($1, 'dark')`, [USER_A], USER_A);

@@ -52,6 +52,8 @@ Añadir un valor a un ENUM de PostgreSQL es irreversible y complica las migracio
 reemplaza en una migración normal.
 
 ## Pendiente
-- Trigger que cree `profiles` y `user_preferences` al registrarse (Fase 2, con autenticación).
+- ✅ Trigger que crea `profiles` al registrarse (`20261201000001_profile_on_signup.sql`). Las
+  preferencias no se crean ahí a propósito: las sube la app en el primer acceso para no
+  sobrescribir con valores por defecto los ajustes que la persona ya tenía en su dispositivo.
 - Cola de trabajos para investigaciones (Fase 3).
 - Política de retención y purga de `audit_logs` (Fase 10).

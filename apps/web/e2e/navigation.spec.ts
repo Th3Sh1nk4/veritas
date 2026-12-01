@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const PAGES = ["/", "/verificar", "/actualidad", "/legislacion", "/historia", "/pensamiento-critico", "/biblioteca", "/datos", "/donaciones", "/ajustes", "/acerca"];
+const PAGES = ["/", "/verificar", "/actualidad", "/legislacion", "/historia", "/pensamiento-critico", "/biblioteca", "/datos", "/donaciones", "/ajustes", "/cuenta", "/acerca", "/verificar?modo=archivo"];
 
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();

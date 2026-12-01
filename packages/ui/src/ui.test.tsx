@@ -117,6 +117,42 @@ describe("pantallas", () => {
   });
 });
 
+describe("verificar un archivo", () => {
+  const pngHeader = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+  it("acepta una imagen real y no simula el análisis", async () => {
+    renderWithProviders(<VerifyScreen mode="archivo" />);
+    const input = screen.getByLabelText("Elegir archivo");
+    await userEvent.upload(input, new File([pngHeader, new Uint8Array(100)], "captura.png", { type: "image/png" }));
+    expect(await screen.findByText("captura.png")).toBeInTheDocument();
+    expect(screen.getByText(/Imagen PNG/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Verificar archivo" }));
+    expect(screen.getByRole("status")).toHaveTextContent("El análisis de archivos aún no está activo");
+    expect(screen.getByRole("status")).toHaveTextContent("no se ha subido ni guardado");
+  });
+
+  it("rechaza un archivo con extensión falsa y explica por qué", async () => {
+    renderWithProviders(<VerifyScreen mode="archivo" />);
+    const input = screen.getByLabelText("Elegir archivo");
+    // Un HTML renombrado a .png: el navegador lo declara como imagen, pero su contenido no lo es.
+    await userEvent.upload(input, new File(["<!DOCTYPE html><script>"], "foto.png", { type: "image/png" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Este tipo de archivo no se admite");
+    expect(screen.queryByRole("button", { name: "Verificar archivo" })).not.toBeInTheDocument();
+  });
+
+  it("permite cambiar entre texto y archivo", async () => {
+    renderWithProviders(<VerifyScreen />);
+    expect(screen.getByLabelText("Afirmación, noticia o enlace")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: /Imagen, documento, audio o vídeo/ }));
+    expect(screen.getByLabelText("Elegir archivo")).toBeInTheDocument();
+  });
+
+  it("la pantalla de archivo no tiene infracciones de accesibilidad detectables", async () => {
+    const { container } = renderWithProviders(<AppShell><VerifyScreen mode="archivo" /></AppShell>);
+    await expectNoAxeViolations(container);
+  });
+});
+
 describe("preferencias", () => {
   it("aplica y guarda el tamaño de texto y el tema", async () => {
     renderWithProviders(<SettingsScreen />);

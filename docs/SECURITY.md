@@ -14,6 +14,9 @@
 | CSP estricta en la app nativa (sin scripts externos ni `eval`) | `tauri.conf.json` |
 | Contraseña mínima de 10 caracteres y confirmación de correo | `supabase/config.jsonc` |
 | Secretos fuera del repositorio (`.env*` ignorados) | `.gitignore`, `.env.example` |
+| La app se niega a arrancar el cliente de Supabase con una clave secreta (`sb_secret_…` o JWT `service_role`) | `packages/validation/src/env.ts` |
+| Archivos validados por firma de contenido y tamaño antes de aceptarlos (HTML/SVG/ejecutables rechazados) | `packages/validation/src/files.ts` |
+| Mensajes de acceso que no revelan si un correo está registrado; flujo PKCE | `packages/api-client` |
 | Fuentes tipográficas locales (sin peticiones a terceros) | `@fontsource` |
 
 ## Pendiente (con fase prevista)

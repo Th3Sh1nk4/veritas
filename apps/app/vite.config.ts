@@ -15,7 +15,10 @@ export default defineConfig({
     hmr: host ? { protocol: "ws", host, port: 1421 } : undefined,
     watch: { ignored: ["**/src-tauri/**"] },
   },
-  envPrefix: ["VITE_", "TAURI_ENV_"],
+  // Mismo archivo .env.local (raíz del monorepositorio) y mismos nombres que la web.
+  // Solo se exponen variables públicas: NEXT_PUBLIC_*, VITE_* y TAURI_ENV_*.
+  envDir: "../..",
+  envPrefix: ["VITE_", "TAURI_ENV_", "NEXT_PUBLIC_"],
   build: {
     // WebView2 (Windows) y WKWebView (macOS/iOS) modernos.
     target: process.env.TAURI_ENV_PLATFORM === "windows" ? "chrome111" : "safari16",

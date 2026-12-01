@@ -20,6 +20,7 @@ import {
   SearchCheck,
   Settings,
   TriangleAlert,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -34,6 +35,7 @@ export const SECTION_ICONS: Record<SectionIcon, LucideIcon> = {
   chart: ChartLine,
   heart: HeartHandshake,
   settings: Settings,
+  user: UserRound,
   info: Info,
 };
 
