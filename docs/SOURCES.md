@@ -59,6 +59,18 @@ VERITAS **no consulta** estos servicios cada vez que alguien abre la Biblioteca:
 se comprueba con la prueba en directo y la pantalla solo enlaza. No se muestran portadas (son
 obra de cada editorial).
 
+## Fuentes de Historia (revisadas el 2026-12-03)
+
+| Fuente | Uso en VERITAS | Condiciones | Particularidades observadas |
+|---|---|---|---|
+| **Wikidata** | Fecha de cada hito (P571, P577 o P585) cuando tiene precisión de día | CC0 | Para 1812, 1837, 1845 y 1869 solo da el año: la fecha se toma del pie de firma del texto. El elemento del Convenio Europeo es Q183191 |
+| **Wikisource en español** | Enlace al texto de las constituciones históricas y comprobación de la fecha en el pie de firma (`action=raw`) | Textos en dominio público; transcripción hecha por voluntarios (se indica en pantalla) | La de 1837 tiene tres fechas (Cortes 8 de junio, aceptación 17, promulgación 18): se usa la de promulgación |
+| **BOE** (`/buscar/doc.php`) | Texto y fecha de publicación de la Ley para la Reforma Política (BOE-A-1977-165), la ratificación del Convenio Europeo (BOE-A-1979-24010) y la Constitución (BOE-A-1978-31229) | Reutilización libre citando la fuente | La API de sumarios no cubre la Gaceta histórica (404 para 1812 y 1931); la Ley 1/1977 y el Convenio no están en legislación consolidada |
+| **ONU, Tribunal Europeo de Derechos Humanos, EUR-Lex, Consejo Constitucional de Francia** | Solo enlaces a los textos oficiales | — | EUR-Lex sirve la versión de 2016 de la Carta, que recoge la proclamación del 7 de diciembre de 2000 |
+
+La línea del tiempo es fija: la pantalla no consulta estos servicios. La prueba en directo
+comprueba fechas, frases y enlaces.
+
 ## Cómo llegan los datos a la pantalla
 
 El 2026-12-03 el INE dejó de enviar la cabecera CORS: un navegador ya no puede consultar su API

@@ -12,7 +12,7 @@ con pruebas automáticas en verde.
 | 4 | Auditoría estadística, OCR, transcripción, vídeo con marcas de tiempo | 🟡 Auditoría estadística disponible; multimedia pendiente |
 | 5 | Conectores BOE, INE, Eurostat y datos.gob.es con datos reales | ✅ Completada (Congreso pendiente: bloquea peticiones automáticas) |
 | 6 | Actualidad y explorador legislativo | 🟡 Explorador legislativo y actualidad institucional disponibles; comparación de medios a la espera de autorizaciones |
-| 7 | Historia, pensamiento crítico y biblioteca | 🟡 Pensamiento crítico y biblioteca disponibles; historia y reflexión del día pendientes |
+| 7 | Historia, pensamiento crítico y biblioteca | 🟡 Pensamiento crítico, biblioteca e historia disponibles; reflexión del día pendiente |
 | 8 | Explorador de datos y donaciones | 🟡 Explorador disponible (6 indicadores); donaciones pendientes |
 | 9 | Compilación y pruebas en Windows, macOS, Android, iOS, iPadOS y web | Pendiente |
 | 10 | Seguridad, accesibilidad, rendimiento, revisión legal, distribución | Pendiente |
@@ -128,7 +128,13 @@ reales; no se cita ninguna obra sin comprobar que existe.
 - Al contrastar se corrigieron tres años de la selección inicial (Locke 1690, Ortega 1929,
   Ramón y Cajal 1899).
 
-Pendiente: Historia y Reflexión del día.
+- `/historia`: línea del tiempo de las constituciones españolas y los grandes textos de derechos
+  (13 hitos, de 1789 a 2000), con filtro España / Internacional. Cada fecha tiene una prueba
+  comprobada en directo (`packages/ui/src/history.verify.test.ts`): valor en Wikidata, pie de firma
+  del texto original en Wikisource o ficha del BOE. La Constitución de 1978 enlaza al explorador
+  jurídico. Se explica qué constituciones no se incluyen y por qué.
+
+Pendiente: Reflexión del día.
 
 ## Fase 8: estado
 

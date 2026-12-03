@@ -81,7 +81,7 @@ export const SECTIONS: Record<SectionId, Section> = {
     id: "historia",
     path: "/historia",
     label: "Historia",
-    description: "Acontecimientos históricos con cronología, documentos originales y debates historiográficos.",
+    description: "Las constituciones españolas y los grandes textos de derechos, con fechas comprobadas y enlaces a los documentos originales.",
     icon: "landmark",
     availableInPhase: 7,
   },

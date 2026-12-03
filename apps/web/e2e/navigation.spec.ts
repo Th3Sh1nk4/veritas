@@ -175,3 +175,14 @@ test("biblioteca: la búsqueda filtra los libros y cada uno enlaza a catálogos"
   await expect(card.getByText(/George Orwell · 1949/)).toBeVisible();
   await expect(card.getByRole("link", { name: /Biblioteca Nacional de España/ })).toHaveAttribute("href", /^https:\/\/catalogo\.bne\.es\//);
 });
+
+test("historia: la línea del tiempo filtra por ámbito y enlaza la Constitución al explorador jurídico", async ({ page }) => {
+  await page.goto("/historia");
+  await page.getByRole("button", { name: /^España/ }).click();
+  await expect(page.getByRole("button", { name: /^España/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { level: 3, name: "Declaración Universal de Derechos Humanos" })).toHaveCount(0);
+  const item = page.getByRole("listitem", { name: "Constitución de 1978" });
+  await expect(item.getByText("29 de diciembre de 1978")).toBeVisible();
+  await item.getByRole("link", { name: "Leer el texto vigente en VERITAS" }).click();
+  await expect(page).toHaveURL(/\/legislacion\?id=BOE-A-1978-31229$/);
+});

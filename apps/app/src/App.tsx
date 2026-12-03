@@ -1,4 +1,4 @@
-import { SECTIONS, type SectionId } from "@veritas/shared";
+import { SECTIONS } from "@veritas/shared";
 import { createVeritasSupabase } from "@veritas/api-client";
 import {
   AboutScreen,
@@ -9,6 +9,7 @@ import {
   AuthProvider,
   CriticalThinkingScreen,
   LibraryScreen,
+  HistoryScreen,
   DonationsScreen,
   HomeScreen,
   InvestigationScreen,
@@ -17,7 +18,6 @@ import {
   NavigationProvider,
   NotFoundScreen,
   PreferencesProvider,
-  SectionScreen,
   SettingsScreen,
   SourcesProvider,
   VerifyScreen,
@@ -48,8 +48,6 @@ function VerifyRoute() {
   const query = (params.get("q") ?? "").slice(0, 20_000);
   return <VerifyScreen key={params.toString()} query={query} mode={params.get("modo") === "archivo" ? "archivo" : "texto"} />;
 }
-
-const PLAIN_SECTIONS: SectionId[] = ["historia"];
 
 // Las apps nativas no pueden recibir los enlaces de los correos (eso llegará con los enlaces
 // profundos en la Fase 9): sin redirectTo, Supabase usa la «Site URL» del proyecto (la web).
@@ -83,9 +81,6 @@ export function App() {
                 <Route path="/" element={<HomeScreen />} />
                 <Route path={SECTIONS.verificar.path} element={<VerifyRoute />} />
                 <Route path="/investigacion/:id" element={<InvestigationRoute />} />
-                {PLAIN_SECTIONS.map((id) => (
-                  <Route key={id} path={SECTIONS[id].path} element={<SectionScreen sectionId={id} />} />
-                ))}
                 <Route path={SECTIONS.ajustes.path} element={<SettingsScreen />} />
                 <Route path={SECTIONS.cuenta.path} element={<AccountScreen />} />
                 <Route path={SECTIONS.auditoria.path} element={<AuditScreen />} />
@@ -94,6 +89,7 @@ export function App() {
                 <Route path={SECTIONS.actualidad.path} element={<NewsScreen />} />
                 <Route path={SECTIONS["pensamiento-critico"].path} element={<CriticalThinkingScreen />} />
                 <Route path={SECTIONS.biblioteca.path} element={<LibraryScreen />} />
+                <Route path={SECTIONS.historia.path} element={<HistoryScreen />} />
                 <Route path={SECTIONS.acerca.path} element={<AboutScreen />} />
                 <Route path={SECTIONS.donaciones.path} element={<DonationsScreen />} />
                 <Route path="*" element={<NotFoundScreen />} />

@@ -12,6 +12,7 @@ export {
   LegislationScreen,
   CriticalThinkingScreen,
   LibraryScreen,
+  HistoryScreen,
   NewsScreen,
   NotFoundScreen,
   SectionScreen,
