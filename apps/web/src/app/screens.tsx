@@ -11,6 +11,7 @@ export {
   InvestigationScreen,
   LegislationScreen,
   CriticalThinkingScreen,
+  LibraryScreen,
   NewsScreen,
   NotFoundScreen,
   SectionScreen,

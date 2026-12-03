@@ -7,3 +7,4 @@ export * from "./datosgob";
 export * from "./indicators";
 export * from "./media";
 export * from "./proxy-rules";
+export * from "./openlibrary";

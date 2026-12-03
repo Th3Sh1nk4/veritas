@@ -47,6 +47,18 @@ así que el explorador lee los datos al momento, sin copiarlos.
   BOE (4646 disposiciones). El barrido encontró tres variaciones de formato en datos.gob.es que se
   han incorporado como pruebas.
 
+## Fuentes bibliográficas (Biblioteca, revisadas el 2026-12-03)
+
+| Fuente | Uso en VERITAS | Condiciones | Particularidades observadas |
+|---|---|---|---|
+| **Open Library** (Internet Archive) | Comprobar que cada obra de la Biblioteca existe en un catálogo abierto (prueba en directo `packages/ui/src/library.verify.test.ts`) y enlace de búsqueda para personas | El Internet Archive no reclama derechos sobre los datos. Sus API **no deben usarse como motor de datos de otros servicios**: caché, sin peticiones masivas, 1 petición/s sin identificarse | Una obra aparece repartida en varias fichas; el «primer año de publicación» falla a menudo en clásicos (1644 para el *Discurso del método*, 1907 para Hume, 1955 para Kuhn). **No se usa como fuente del año** |
+| **Wikidata** | Fuente del año de primera publicación (propiedad P577), comprobado en la misma prueba | CC0 | Coincide en los 29 libros con identificador. Sin fecha: Feijoo y Arenal (comprobados con Wikipedia y Open Library) |
+| **Catálogo de la Biblioteca Nacional de España** | Solo enlace de búsqueda de ejemplares | — | `datos.bne.es` devuelve 403 a las peticiones automáticas: no se usa ni se fuerza |
+
+VERITAS **no consulta** estos servicios cada vez que alguien abre la Biblioteca: la lista es fija,
+se comprueba con la prueba en directo y la pantalla solo enlaza. No se muestran portadas (son
+obra de cada editorial).
+
 ## Cómo llegan los datos a la pantalla
 
 El 2026-12-03 el INE dejó de enviar la cabecera CORS: un navegador ya no puede consultar su API

@@ -22,6 +22,8 @@ export * from "./screens/legislation-screen";
 export * from "./screens/news-screen";
 export * from "./screens/critical-thinking-screen";
 export * from "./content/critical-thinking";
+export * from "./screens/library-screen";
+export * from "./content/library";
 export * from "./components/line-chart";
 export * from "./lib/auth";
 export * from "./lib/sources";

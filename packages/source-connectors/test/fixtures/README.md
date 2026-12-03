@@ -25,4 +25,5 @@ desactualizados. Para comprobar las APIs en vivo: `pnpm --filter @veritas/source
 | datosgob-titulo-poblacion-p1.json | GET …/dataset/title/poblacion?_pageSize=50&_page=1 (accessURL como lista) |
 | boe-bloque-constitucion-a1.xml | GET …/legislacion-consolidada/id/BOE-A-1978-31229/texto/bloque/a1 (Accept: application/xml) |
 | boe-bloque-constitucion-a135.xml | Igual para el artículo 135 (dos versiones: 1978 y reforma de 2011) |
+| openlibrary-search-on-liberty.json | GET https://openlibrary.org/search.json?title=On+liberty&author=Mill&fields=key,title,author_name,first_publish_year,edition_count,language&limit=3 (2026-12-03) |
 | boe-analisis-constitucion.xml | GET …/legislacion-consolidada/id/BOE-A-1978-31229/analisis |

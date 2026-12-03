@@ -166,3 +166,12 @@ test("pensamiento crítico: se abre una ficha y se resuelve un ejercicio con el 
   await practice.getByRole("link", { name: /Leer más sobre/ }).click();
   await expect(page.locator("#ad-hominem details")).toHaveAttribute("open", "");
 });
+
+test("biblioteca: la búsqueda filtra los libros y cada uno enlaza a catálogos", async ({ page }) => {
+  await page.goto("/biblioteca");
+  await page.getByLabel("Buscar por título o autor").fill("orwell");
+  await expect(page.getByText("1 libro", { exact: true })).toBeVisible();
+  const card = page.locator("li", { has: page.getByRole("heading", { level: 3, name: "1984" }) });
+  await expect(card.getByText(/George Orwell · 1949/)).toBeVisible();
+  await expect(card.getByRole("link", { name: /Biblioteca Nacional de España/ })).toHaveAttribute("href", /^https:\/\/catalogo\.bne\.es\//);
+});

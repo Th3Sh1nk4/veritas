@@ -8,6 +8,7 @@ import {
   AppShell,
   AuthProvider,
   CriticalThinkingScreen,
+  LibraryScreen,
   DonationsScreen,
   HomeScreen,
   InvestigationScreen,
@@ -47,7 +48,7 @@ function VerifyRoute() {
   return <VerifyScreen key={params.toString()} query={query} mode={params.get("modo") === "archivo" ? "archivo" : "texto"} />;
 }
 
-const PLAIN_SECTIONS: SectionId[] = ["historia", "biblioteca"];
+const PLAIN_SECTIONS: SectionId[] = ["historia"];
 
 // Las apps nativas no pueden recibir los enlaces de los correos (eso llegará con los enlaces
 // profundos en la Fase 9): sin redirectTo, Supabase usa la «Site URL» del proyecto (la web).
@@ -90,6 +91,7 @@ export function App() {
                 <Route path={SECTIONS.legislacion.path} element={<LegislationRoute />} />
                 <Route path={SECTIONS.actualidad.path} element={<NewsScreen />} />
                 <Route path={SECTIONS["pensamiento-critico"].path} element={<CriticalThinkingScreen />} />
+                <Route path={SECTIONS.biblioteca.path} element={<LibraryScreen />} />
                 <Route path={SECTIONS.acerca.path} element={<AboutScreen />} />
                 <Route path={SECTIONS.donaciones.path} element={<DonationsScreen />} />
                 <Route path="*" element={<NotFoundScreen />} />

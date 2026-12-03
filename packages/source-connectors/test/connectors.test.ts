@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
+  bneCatalogUrl,
+  openLibraryPageUrl,
+  openLibrarySearchUrl,
+  parseOpenLibrarySearch,
+  pickWork,
   BoeClient,
   compactDateTimeToIso,
   DatosGobClient,
@@ -419,5 +424,38 @@ describe("intermediario de la web", () => {
   ])("lista cerrada: %s %s → %s", async (source, path, allowed) => {
     const { resolveProxyTarget } = await import("../src/index");
     expect(resolveProxyTarget(source, path, "") !== null).toBe(allowed);
+  });
+});
+
+describe("Open Library", () => {
+  // Respuesta REAL de la búsqueda (ver fixtures/README.md).
+  const body = fixture("openlibrary-search-on-liberty.json");
+
+  it("interpreta la búsqueda y elige la obra principal del autor", () => {
+    const works = parseOpenLibrarySearch(body);
+    expect(works.length).toBeGreaterThan(0);
+    const w = pickWork(works, "mill")!;
+    expect(w.workId).toBe("OL1068091W");
+    expect(w.title).toBe("On Liberty");
+    expect(w.authors).toContain("John Stuart Mill");
+    expect(w.hasSpanishEdition).toBe(true);
+    expect(w.url).toBe("https://openlibrary.org/works/OL1068091W");
+  });
+
+  it("ignora resultados con formato inesperado sin romperse", () => {
+    const works = parseOpenLibrarySearch(JSON.stringify({ numFound: 2, docs: [{ key: "/authors/OL1A", title: "x" }, { title: "sin clave" }] }));
+    expect(works).toEqual([]);
+    expect(() => parseOpenLibrarySearch("{}")).toThrow();
+  });
+
+  it("construye enlaces de búsqueda sin inyectar parámetros", () => {
+    const api = new URL(openLibrarySearchUrl("On Liberty & more", "Mill"));
+    expect(api.origin + api.pathname).toBe("https://openlibrary.org/search.json");
+    expect(api.searchParams.get("title")).toBe("On Liberty & more");
+    expect(api.searchParams.get("author")).toBe("Mill");
+    expect(bneCatalogUrl("Sobre la libertad Mill")).toBe(
+      "https://catalogo.bne.es/discovery/search?query=any,contains,Sobre%20la%20libertad%20Mill&vid=34BNE_INST:CATALOGO",
+    );
+    expect(new URL(openLibraryPageUrl("1984", "Orwell")).pathname).toBe("/search");
   });
 });
