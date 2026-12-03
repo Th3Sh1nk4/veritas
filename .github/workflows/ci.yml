@@ -1,0 +1,48 @@
+# Pruebas automáticas en cada cambio. Si fallan, no se publica la actualización de la app.
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Valores PÚBLICOS (ya están en la web publicada). Las claves secretas nunca van aquí.
+  NEXT_PUBLIC_SUPABASE_URL: https://ioxqciutxhzlouwtohnc.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_KWY1x2LY1YSTG-aD_eXybA_SEg00wmz
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Comprobación de tipos
+        run: pnpm typecheck
+      - name: Pruebas unitarias y de base de datos
+        run: pnpm test
+      - name: Compilar la web
+        run: pnpm --filter @veritas/web build
+      - name: Navegador para las pruebas de extremo a extremo
+        run: pnpm --filter @veritas/web exec playwright install --with-deps chromium
+      - name: Pruebas de extremo a extremo (accesibilidad incluida)
+        run: pnpm --filter @veritas/web e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: informe-e2e
+          path: apps/web/test-results
+          retention-days: 7

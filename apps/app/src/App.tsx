@@ -26,6 +26,7 @@ import {
 import { useEffect, useMemo } from "react";
 import { Link as RouterLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { sources } from "./sources";
+import { UpdateNotice } from "./update-notice";
 
 function Link({ href, ...rest }: LinkProps) {
   return <RouterLink to={href} {...rest} />;
@@ -77,6 +78,7 @@ export function App() {
         <SourcesProvider value={sources}>
           <NavigationProvider value={nav}>
             <AppShell>
+              <UpdateNotice />
               <Routes>
                 <Route path="/" element={<HomeScreen />} />
                 <Route path={SECTIONS.verificar.path} element={<VerifyRoute />} />

@@ -1,0 +1,59 @@
+# Publica una actualización de la app de escritorio cuando las pruebas de main han pasado.
+# La app instalada la detecta al abrirse (plugin updater de Tauri) y solo la acepta si va firmada.
+name: Publicar app
+
+on:
+  workflow_run:
+    workflows: [Pruebas]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-app
+  cancel-in-progress: false
+
+env:
+  NEXT_PUBLIC_SUPABASE_URL: https://ioxqciutxhzlouwtohnc.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_KWY1x2LY1YSTG-aD_eXybA_SEg00wmz
+
+jobs:
+  windows:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # La versión que pasó las pruebas, no la última que haya llegado después.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/app/src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: Número de versión
+        run: node scripts/set-app-version.mjs ${{ github.run_number }}
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        with:
+          projectPath: apps/app
+          tauriScript: pnpm tauri
+          args: --bundles nsis
+          tagName: v__VERSION__
+          releaseName: VERITAS __VERSION__
+          releaseBody: Actualización automática. Los cambios están en el historial del repositorio.
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true

@@ -54,6 +54,18 @@
     },
     "android": {
       "debugApplicationIdSuffix": ".debug"
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVGQjc2QTQ5M0I0ODQyRTAKUldUZ1FrZzdTV3EzWHdtcmtJVndaYU5RemN1UHlJVDBhdDlvTlNtd0ZzZXZUSzc0eTkxcnZHeDgK",
+      "endpoints": [
+        "https://github.com/Th3Sh1nk4/veritas/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }
