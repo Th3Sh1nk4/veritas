@@ -2,9 +2,11 @@ import {
   EurostatClient,
   IneClient,
   INDICATORS,
+  loadEuReference,
   loadIndicator,
   PENDING_TOPICS,
   SOURCE_TERMS,
+  type EuReference,
   type Indicator,
   type IndicatorData,
 } from "@veritas/source-connectors";
@@ -69,8 +71,25 @@ function useIndicator(ind: Indicator, clients: { ine: IneClient; eurostat: Euros
   return { state, retry: load };
 }
 
+/** Valor de la UE-27 del mismo año, si el indicador lo admite. Un fallo no bloquea el panel. */
+function useEuReference(ind: Indicator, lastDate: string | null, eurostat: EurostatClient) {
+  const [ref, setRef] = useState<EuReference | null>(null);
+  useEffect(() => {
+    if (!lastDate || ind.source !== "eurostat" || !ind.euComparison) return;
+    let active = true;
+    loadEuReference(ind, lastDate, eurostat)
+      .then((r) => active && setRef(r))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [ind, lastDate, eurostat]);
+  return ref;
+}
+
 function IndicatorPanel({ ind, range, clients, compact = false }: { ind: Indicator; range: Range; clients: { ine: IneClient; eurostat: EurostatClient }; compact?: boolean }) {
   const { state, retry } = useIndicator(ind, clients);
+  const eu = useEuReference(ind, state.kind === "ready" ? (state.data.points.at(-1)?.date ?? null) : null, clients.eurostat);
   const fmt = (v: number) => formatIndicatorValue(ind, v);
 
   if (state.kind === "loading")
@@ -113,6 +132,12 @@ function IndicatorPanel({ ind, range, clients, compact = false }: { ind: Indicat
         {yoy && (
           <p>
             <strong>{yoy.text}</strong> <span className="text-muted">respecto a {yoy.from}</span>
+          </p>
+        )}
+        {eu && (
+          <p>
+            Media de la Unión Europea (27 países) en {eu.label}
+            {eu.provisional ? " (provisional)" : ""}: <strong>{fmt(eu.value)}</strong>
           </p>
         )}
       </div>

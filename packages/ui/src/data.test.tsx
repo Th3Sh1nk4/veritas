@@ -22,7 +22,9 @@ function simulatedFetch() {
         Valor: 12 - i * 0.2,
         Secreto: false,
       }));
-      return new Response(JSON.stringify({ COD: "X", Nombre: "Simulada", Data: data }), { headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ COD: "X", Nombre: "Simulada", Data: data }), {
+        headers: { "content-type": "application/json" },
+      });
     }
     const body = {
       label: "Simulada",
@@ -37,7 +39,10 @@ function simulatedFetch() {
 }
 
 function renderData(fetchImpl = simulatedFetch()) {
-  const clients = { ine: new IneClient({ fetchImpl: fetchImpl as never, retries: 0 }), eurostat: new EurostatClient({ fetchImpl: fetchImpl as never, retries: 0 }) };
+  const clients = {
+    ine: new IneClient({ fetchImpl: fetchImpl as never, retries: 0 }),
+    eurostat: new EurostatClient({ fetchImpl: fetchImpl as never, retries: 0 }),
+  };
   return render(
     <PreferencesProvider>
       <AuthProvider setup={{ status: "missing" }}>
@@ -56,7 +61,13 @@ describe("cálculos del explorador", () => {
   it("las tasas se comparan en puntos y el resto en porcentaje, con el mismo periodo del año anterior", () => {
     const paro = INDICATORS.find((i) => i.id === "paro")!;
     const base = { source: "ine" as const, sourceUpdated: null, retrievedAt: "" };
-    const pts = (vals: number[]) => vals.map((v, i) => ({ date: `${2025 + Math.floor(i / 4)}-${String((i % 4) * 3 + 1).padStart(2, "0")}-01`, label: `p${i}`, value: v, provisional: false }));
+    const pts = (vals: number[]) =>
+      vals.map((v, i) => ({
+        date: `${2025 + Math.floor(i / 4)}-${String((i % 4) * 3 + 1).padStart(2, "0")}-01`,
+        label: `p${i}`,
+        value: v,
+        provisional: false,
+      }));
     const rate: IndicatorData = { ...base, indicator: paro, points: pts([12, 11, 10, 9, 10.5]) };
     expect(yearOnYear(rate)).toEqual({ text: "−1,5 puntos", from: "p0" });
     const sal = INDICATORS.find((i) => i.id === "salarios")!;
@@ -109,6 +120,15 @@ describe("pantalla Datos y transparencia", () => {
     expect(screen.getByText(/Fuente: Eurostat/)).toBeInTheDocument();
   });
 
+  it("el gasto público por funciones muestra la media de la UE del mismo año, pidiéndola a Eurostat", async () => {
+    const fetchImpl = simulatedFetch();
+    renderData(fetchImpl);
+    await userEvent.click(screen.getByRole("radio", { name: /Gasto público en sanidad/ }));
+    expect(await screen.findByText(/Media de la Unión Europea \(27 países\) en 2026/)).toBeInTheDocument();
+    const urls = fetchImpl.mock.calls.map(([u]) => String(u));
+    expect(urls.some((u) => u.includes("gov_10a_exp") && u.includes("geo=EU27_2020") && u.includes("cofog99=GF07"))).toBe(true);
+  });
+
   it("comparar muestra un segundo gráfico, nunca dos escalas en el mismo", async () => {
     renderData();
     await screen.findByText(/Último dato · T4 2026/);
@@ -125,7 +145,7 @@ describe("pantalla Datos y transparencia", () => {
 
   it("los temas sin fuente se muestran como pendientes, sin datos", async () => {
     renderData();
-    expect(screen.getByText("Pensiones")).toBeInTheDocument();
+    expect(screen.getByText(/Pensiones: número de pensionistas/)).toBeInTheDocument();
     expect(screen.getByText(/No se muestran datos hasta entonces/)).toBeInTheDocument();
   });
 

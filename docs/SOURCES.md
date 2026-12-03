@@ -36,6 +36,24 @@ VERITAS debe ir acompañado de su atribución y de su fecha de actualización.**
 Las cuatro fuentes permiten consultas directas desde el navegador (`Access-Control-Allow-Origin: *`),
 así que el explorador lee los datos al momento, sin copiarlos.
 
+
+### Cuentas y gasto público (Eurostat, comprobado el 2026-12-04)
+
+| Indicador | Conjunto y filtros | Cobertura |
+|---|---|---|
+| Ingresos públicos | `gov_10a_main` · `unit=PC_GDP`, `sector=S13`, `na_item=TR` | 1995–2025 |
+| Gasto público total | `gov_10a_main` · `na_item=TE` | 1995–2025 |
+| Déficit o superávit | `gov_10a_main` · `na_item=B9` | 1995–2025 |
+| Gasto en vejez | `gov_10a_exp` · `na_item=TE`, `cofog99=GF1002` | 1995–2024 (2024 provisional) |
+| Gasto en sanidad | `gov_10a_exp` · `cofog99=GF07` | 1995–2024 (2024 provisional) |
+| Gasto en educación | `gov_10a_exp` · `cofog99=GF09` | 1995–2024 (2024 provisional) |
+| Gasto en orden público y seguridad | `gov_10a_exp` · `cofog99=GF03` | 1995–2024 (2024 provisional) |
+
+Todos con `geo=ES`; la media europea se pide con los mismos filtros y `geo=EU27_2020` (en COFOG
+empieza en 2010). El gasto por funciones llega con un año más de retraso que los totales: la
+prueba en directo exige 2024 o posterior para `gov_10a_exp` y 2025 para el resto, y comprueba que
+el dato europeo es del mismo año que el español.
+
 ## Cómo se ha comprobado
 
 - Documentación oficial leída: página de la API del BOE y sus guías en PDF; referencia de la API

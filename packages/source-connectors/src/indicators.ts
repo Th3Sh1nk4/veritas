@@ -28,7 +28,72 @@ interface BaseIndicator {
 
 export type Indicator =
   | (BaseIndicator & { source: "ine"; seriesCode: string; since: string })
-  | (BaseIndicator & { source: "eurostat"; dataset: string; filters: Record<string, string>; datasetCode: string });
+  | (BaseIndicator & {
+      source: "eurostat";
+      dataset: string;
+      filters: Record<string, string>;
+      datasetCode: string;
+      /** Mostrar también el valor de la Unión Europea (27 países) del mismo año, con los mismos filtros. */
+      euComparison?: boolean;
+    });
+
+/** Código de Eurostat para la media de la Unión Europea de 27 países (desde 2020). */
+export const EU_GEO = "EU27_2020";
+
+const PUBLIC_ACCOUNTS_NOTES = [
+  "Incluye todas las Administraciones Públicas: Estado, comunidades autónomas, ayuntamientos y Seguridad Social.",
+  "Es un porcentaje del PIB: puede bajar aunque el dinero en euros suba, si la economía crece más deprisa.",
+  "En 2020 el PIB cayó con la pandemia, y eso por sí solo eleva los porcentajes del PIB de ese año: compáralo con cuidado.",
+];
+
+const COFOG_NOTES = [
+  "Gasto clasificado por funciones según la clasificación internacional COFOG, la misma para todos los países de la UE, lo que permite compararlos.",
+  ...PUBLIC_ACCOUNTS_NOTES,
+  "Es solo gasto público: no incluye lo que pagan las familias o las empresas de su bolsillo (seguros, centros privados).",
+  "Eurostat publica estos datos con más retraso que los totales: el último año suele ser provisional.",
+];
+
+function cofog(id: string, title: string, code: string, description: string, notes: string[]): Indicator {
+  return {
+    id,
+    title,
+    topic: "Gasto público",
+    description,
+    unit: "% del PIB",
+    format: "percent",
+    frequency: "annual",
+    source: "eurostat",
+    dataset: "gov_10a_exp",
+    datasetCode: `gov_10a_exp (${code})`,
+    filters: { geo: "ES", unit: "PC_GDP", sector: "S13", na_item: "TE", cofog99: code },
+    euComparison: true,
+    notes: [...notes, ...COFOG_NOTES],
+    officialUrl: "https://ec.europa.eu/eurostat/databrowser/view/gov_10a_exp/default/table",
+  };
+}
+
+function mainAggregate(id: string, title: string, item: string, description: string, notes: string[]): Indicator {
+  return {
+    id,
+    title,
+    topic: "Cuentas públicas",
+    description,
+    unit: "% del PIB",
+    format: "percent",
+    frequency: "annual",
+    source: "eurostat",
+    dataset: "gov_10a_main",
+    datasetCode: `gov_10a_main (${item})`,
+    filters: { geo: "ES", unit: "PC_GDP", sector: "S13", na_item: item },
+    euComparison: true,
+    notes: [
+      ...notes,
+      ...PUBLIC_ACCOUNTS_NOTES,
+      "Datos de Eurostat según las cuentas nacionales (SEC 2010), comparables entre países de la UE.",
+    ],
+    officialUrl: "https://ec.europa.eu/eurostat/databrowser/view/gov_10a_main/default/table",
+  };
+}
 
 export const INDICATORS: Indicator[] = [
   {
@@ -54,7 +119,8 @@ export const INDICATORS: Indicator[] = [
     id: "fijos-discontinuos",
     title: "Asalariados fijos discontinuos",
     topic: "Empleo",
-    description: "Personas asalariadas con contrato indefinido que trabajan solo en determinadas épocas del año (temporadas o periodos intermitentes).",
+    description:
+      "Personas asalariadas con contrato indefinido que trabajan solo en determinadas épocas del año (temporadas o periodos intermitentes).",
     unit: "miles de personas asalariadas",
     format: "thousands",
     frequency: "quarterly",
@@ -160,10 +226,65 @@ export const INDICATORS: Indicator[] = [
     ],
     officialUrl: "https://ec.europa.eu/eurostat/databrowser/view/demo_pjan/default/table",
   },
+  mainAggregate(
+    "ingresos-publicos",
+    "Ingresos públicos",
+    "TR",
+    "Todo lo que ingresan las Administraciones Públicas en un año (impuestos, cotizaciones sociales y otros ingresos), en relación con el PIB.",
+    ["La mayor parte son impuestos y cotizaciones sociales."],
+  ),
+  mainAggregate(
+    "gastos-publicos",
+    "Gasto público total",
+    "TE",
+    "Todo lo que gastan las Administraciones Públicas en un año, en relación con el PIB.",
+    ["Incluye los intereses de la deuda, además de servicios, prestaciones e inversiones."],
+  ),
+  mainAggregate(
+    "deficit",
+    "Déficit o superávit público",
+    "B9",
+    "Diferencia entre lo que ingresan y lo que gastan las Administraciones Públicas en un año. Un valor negativo es déficit; uno positivo, superávit.",
+    [
+      "Las normas fiscales europeas toman como referencia un déficit máximo del 3 % del PIB.",
+      "El déficit de cada año se financia con más deuda: por eso la deuda en euros puede seguir subiendo aunque el déficit baje.",
+    ],
+  ),
+  cofog(
+    "gasto-vejez",
+    "Gasto público en vejez",
+    "GF1002",
+    "Gasto público en pensiones de jubilación y en otras prestaciones y servicios para personas mayores, en relación con el PIB.",
+    [
+      "Incluye las pensiones de jubilación y servicios como la atención a mayores. Las pensiones de viudedad y la mayoría de las de incapacidad se cuentan en otras funciones de la clasificación.",
+      "Por eso no coincide con el «gasto en pensiones» que publica la Seguridad Social, que suma todos los tipos de pensión.",
+    ],
+  ),
+  cofog(
+    "gasto-sanidad",
+    "Gasto público en sanidad",
+    "GF07",
+    "Gasto público en hospitales, atención primaria, medicamentos y salud pública, en relación con el PIB.",
+    [],
+  ),
+  cofog(
+    "gasto-educacion",
+    "Gasto público en educación",
+    "GF09",
+    "Gasto público en todos los niveles educativos, desde infantil hasta la universidad, en relación con el PIB.",
+    [],
+  ),
+  cofog(
+    "gasto-seguridad",
+    "Gasto público en orden público y seguridad",
+    "GF03",
+    "Gasto público en policía, bomberos y protección civil, tribunales de justicia y prisiones, en relación con el PIB.",
+    ["No incluye la defensa (Fuerzas Armadas), que es otra función."],
+  ),
 ];
 
 /** Temas del explorador que aún no tienen fuente conectada (se muestran como pendientes, sin datos). */
-export const PENDING_TOPICS = ["Pensiones", "Sanidad", "Educación", "Seguridad", "Ingresos y gastos públicos"] as const;
+export const PENDING_TOPICS = ["Pensiones: número de pensionistas y pensión media (Seguridad Social)"] as const;
 
 export interface IndicatorPoint {
   /** AAAA-MM-DD, inicio del periodo. */
@@ -241,4 +362,34 @@ export async function loadIndicator(
   }
   points.sort((a, b) => a.date.localeCompare(b.date));
   return { indicator, source: "eurostat", sourceUpdated: d.updated, retrievedAt, points };
+}
+
+export interface EuReference {
+  label: string;
+  value: number;
+  provisional: boolean;
+}
+
+/**
+ * Valor de la UE-27 para el mismo periodo que el último dato de España (o el último disponible si
+ * Eurostat aún no lo tiene). Devuelve null si el indicador no admite comparación.
+ */
+export async function loadEuReference(
+  indicator: Indicator,
+  spainLastDate: string,
+  client: EurostatClient = new EurostatClient(),
+): Promise<EuReference | null> {
+  if (indicator.source !== "eurostat" || !indicator.euComparison) return null;
+  const d = await client.getDataset(indicator.dataset, { ...indicator.filters, geo: EU_GEO });
+  const points = d.observations
+    .map((o) => ({ date: eurostatTimeToDate(o.key.time ?? ""), value: o.value, status: o.status }))
+    .filter((o): o is { date: string; value: number; status: string | null } => o.date !== null && o.value !== null)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const match = points.find((p) => p.date === spainLastDate) ?? points.at(-1);
+  if (!match) return null;
+  return {
+    label: periodLabel(match.date, indicator.frequency),
+    value: match.value,
+    provisional: match.status !== null && /[pe]/i.test(match.status),
+  };
 }

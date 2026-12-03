@@ -52,13 +52,19 @@ describe.skipIf(!live)("fuentes oficiales en vivo", () => {
 });
 
 describe.skipIf(!live)("indicadores del explorador en vivo", () => {
-  it("los seis indicadores devuelven datos recientes", async () => {
-    const { INDICATORS, loadIndicator } = await import("../src/index");
+  it("todos los indicadores devuelven datos recientes", async () => {
+    const { INDICATORS, loadEuReference, loadIndicator } = await import("../src/index");
     for (const ind of INDICATORS) {
       const d = await loadIndicator(ind);
       expect(d.points.length, ind.id).toBeGreaterThan(5);
       const lastYear = Number(d.points.at(-1)!.date.slice(0, 4));
-      expect(lastYear, `${ind.id}: último dato ${d.points.at(-1)!.label}`).toBeGreaterThanOrEqual(2025);
+      // El gasto por funciones (COFOG) se publica con un año más de retraso que el resto.
+      const minYear = ind.source === "eurostat" && ind.dataset === "gov_10a_exp" ? 2024 : 2025;
+      expect(lastYear, `${ind.id}: último dato ${d.points.at(-1)!.label}`).toBeGreaterThanOrEqual(minYear);
+      if (ind.source === "eurostat" && ind.euComparison) {
+        const eu = await loadEuReference(ind, d.points.at(-1)!.date);
+        expect(eu?.label, `${ind.id}: UE`).toBe(d.points.at(-1)!.label);
+      }
     }
   }, 120_000);
 });
@@ -70,7 +76,12 @@ describe.skipIf(!live)("BOE: texto consolidado en vivo", () => {
     const index = await boe.getIndex("BOE-A-1978-31229");
     expect(index.find((b) => b.id === "a14")?.title).toBe("Artículo 14");
     const a14 = await boe.getBlock("BOE-A-1978-31229", "a14");
-    expect(a14.versions.at(-1)!.paragraphs.map((p) => p.text).join(" ")).toMatch(/Los españoles son iguales ante la ley/);
+    expect(
+      a14.versions
+        .at(-1)!
+        .paragraphs.map((p) => p.text)
+        .join(" "),
+    ).toMatch(/Los españoles son iguales ante la ley/);
     expect((await boe.getAnalysis("BOE-A-1978-31229")).later.length).toBeGreaterThan(0);
   });
 });

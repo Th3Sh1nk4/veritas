@@ -13,7 +13,7 @@ con pruebas automáticas en verde.
 | 5 | Conectores BOE, INE, Eurostat y datos.gob.es con datos reales | ✅ Completada (Congreso pendiente: bloquea peticiones automáticas) |
 | 6 | Actualidad y explorador legislativo | 🟡 Explorador legislativo y actualidad institucional disponibles; comparación de medios a la espera de autorizaciones |
 | 7 | Historia, pensamiento crítico y biblioteca | ✅ Pensamiento crítico, biblioteca, historia y reflexión del día disponibles |
-| 8 | Explorador de datos y donaciones | 🟡 Explorador disponible (6 indicadores); donaciones pendientes |
+| 8 | Explorador de datos y donaciones | 🟡 Explorador disponible (13 indicadores, con cuentas y gasto público); donaciones pendientes |
 | 9 | Compilación y pruebas en Windows, macOS, Android, iOS, iPadOS y web | Pendiente |
 | 10 | Seguridad, accesibilidad, rendimiento, revisión legal, distribución | Pendiente |
 
@@ -149,9 +149,14 @@ Hecho:
   fecha de actualización o de consulta, notas de metodología y enlace oficial; datos provisionales
   diferenciados; tabla de datos; recorrido con teclado; comparación en gráficos separados.
 
-Pendiente: pensiones, sanidad, educación, seguridad e ingresos y gastos públicos (sin fuente
-conectada todavía); fecha de actualización de las series del INE (su API no la incluye en
-`DATOS_SERIE`); la página de donaciones.
+- Cuentas públicas (Eurostat `gov_10a_main`): ingresos, gasto total y déficit, en % del PIB.
+- Gasto público por funciones (Eurostat `gov_10a_exp`, clasificación COFOG): vejez, sanidad,
+  educación y orden público y seguridad, en % del PIB.
+- Estos 7 indicadores muestran también la media de la UE-27 del mismo año (pedida a Eurostat con
+  los mismos filtros), como dato aparte: no se dibuja en el mismo gráfico.
+
+Pendiente: número de pensionistas y pensión media (Seguridad Social); fecha de actualización de
+las series del INE (su API no la incluye en `DATOS_SERIE`); la página de donaciones.
 
 ## Skills de Claude Code
 Se crean cuando la fase que las usa empieza, para no tener instrucciones decorativas:
