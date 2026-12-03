@@ -186,3 +186,11 @@ test("historia: la línea del tiempo filtra por ámbito y enlaza la Constitució
   await item.getByRole("link", { name: "Leer el texto vigente en VERITAS" }).click();
   await expect(page).toHaveURL(/\/legislacion\?id=BOE-A-1978-31229$/);
 });
+
+test("inicio: la reflexión del día se carga en el navegador con su autor o como pregunta", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByRole("region", { name: "Reflexión del día" });
+  await expect(card).toBeVisible();
+  await expect(card.getByText("Cargando la reflexión de hoy…")).toHaveCount(0);
+  await expect(card.getByText(/Comprobada palabra por palabra en|Pregunta para pensar, escrita por VERITAS/)).toBeVisible();
+});

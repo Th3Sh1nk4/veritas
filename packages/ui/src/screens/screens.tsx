@@ -9,6 +9,7 @@ import { FilePicker, type ValidFile } from "../components/file-picker";
 import { cn } from "../lib/cn";
 import { LogoMark } from "../components/logo";
 import { PageHeader } from "../components/page-header";
+import { DailyReflection } from "../components/daily-reflection";
 import { PlannedFeature } from "../components/planned-feature";
 import { PreferencesPanel } from "../components/preferences-panel";
 import { SearchBox } from "../components/search-box";
@@ -73,11 +74,7 @@ export function HomeScreen() {
           phase={6}
           items={["Cómo cuentan varios medios una misma noticia, con enlace al original", "Solo con los medios que lo autoricen"]}
         />
-        <PlannedFeature title="Reflexión del día" phase={7}>
-          <p className="text-muted">
-            Cada frase mostrará autor, obra, contexto y fuente de atribución. Las atribuciones dudosas se señalarán como tales.
-          </p>
-        </PlannedFeature>
+        <DailyReflection />
       </section>
 
       <section aria-labelledby="explora-title">
@@ -191,8 +188,8 @@ export function VerifyScreen({ query = "", mode: initialMode = "texto" }: { quer
         <GlassCard className="mt-6" role="status">
           <h2 className="text-xl font-semibold">Archivo comprobado</h2>
           <p className="mt-2">
-            {file.type.label} válido. <strong>El análisis de archivos aún no está activo</strong> (llegará en la Fase 4).
-            El archivo no se ha subido ni guardado: sigue solo en tu dispositivo.
+            {file.type.label} válido. <strong>El análisis de archivos aún no está activo</strong> (llegará en la Fase 4). El archivo no se
+            ha subido ni guardado: sigue solo en tu dispositivo.
           </p>
         </GlassCard>
       )}
@@ -208,8 +205,8 @@ export function VerifyScreen({ query = "", mode: initialMode = "texto" }: { quer
           Qué significa cada clasificación
         </h2>
         <p className="mb-5 max-w-2xl text-muted">
-          No todas las afirmaciones necesitan una etiqueta. Cuando no sea posible llegar a una conclusión, VERITAS lo dirá
-          y explicará por qué.
+          No todas las afirmaciones necesitan una etiqueta. Cuando no sea posible llegar a una conclusión, VERITAS lo dirá y explicará por
+          qué.
         </p>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {VERDICTS.map((v) => (
@@ -262,12 +259,12 @@ export function AboutScreen() {
       <GlassCard>
         <h2 className="text-2xl font-semibold">Imparcialidad en el procedimiento</h2>
         <p className="mt-3">
-          VERITAS no favorece a ningún partido, gobierno ni movimiento. La imparcialidad está en el método, no en forzar
-          conclusiones equilibradas: si una afirmación es falsa, se dice, venga de donde venga; si es verdadera, se reconoce.
+          VERITAS no favorece a ningún partido, gobierno ni movimiento. La imparcialidad está en el método, no en forzar conclusiones
+          equilibradas: si una afirmación es falsa, se dice, venga de donde venga; si es verdadera, se reconoce.
         </p>
         <p className="mt-3">
-          Las conclusiones se pueden cuestionar, y los errores se corrigen de forma visible: cada investigación conservará su
-          historial de cambios.
+          Las conclusiones se pueden cuestionar, y los errores se corrigen de forma visible: cada investigación conservará su historial de
+          cambios.
         </p>
       </GlassCard>
     </div>
@@ -326,11 +323,7 @@ export function NotFoundScreen() {
 }
 
 type SubmitState =
-  | { kind: "idle" }
-  | { kind: "sending" }
-  | { kind: "needs-account" }
-  | { kind: "unavailable" }
-  | { kind: "error"; message: string };
+  { kind: "idle" } | { kind: "sending" } | { kind: "needs-account" } | { kind: "unavailable" } | { kind: "error"; message: string };
 
 function VerifyStatus({ state, hasQuery }: { state: SubmitState; hasQuery: boolean }) {
   if (state.kind === "sending")
@@ -344,8 +337,8 @@ function VerifyStatus({ state, hasQuery }: { state: SubmitState; hasQuery: boole
       <GlassCard className="mt-6" role="status">
         <h2 className="text-xl font-semibold">Necesitas una cuenta gratuita</h2>
         <p className="mt-2">
-          Cada verificación consulta fuentes y utiliza inteligencia artificial, lo que cuesta dinero de las donaciones. Con una
-          cuenta podemos poner un límite justo por persona y guardar tu historial.
+          Cada verificación consulta fuentes y utiliza inteligencia artificial, lo que cuesta dinero de las donaciones. Con una cuenta
+          podemos poner un límite justo por persona y guardar tu historial.
         </p>
         <ButtonLink href="/cuenta" className="mt-4">
           Entrar o crear una cuenta
@@ -389,7 +382,10 @@ function HowItWorks() {
       <ol className="mt-4 grid gap-4 sm:grid-cols-2">
         {steps.map(([title, text], i) => (
           <li key={title} className="flex gap-3">
-            <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground">
+            <span
+              aria-hidden="true"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground"
+            >
               {i + 1}
             </span>
             <span>

@@ -71,6 +71,20 @@ obra de cada editorial).
 La línea del tiempo es fija: la pantalla no consulta estos servicios. La prueba en directo
 comprueba fechas, frases y enlaces.
 
+## Fuentes de la Reflexión del día (revisadas el 2026-12-04)
+
+| Fuente | Citas | Particularidades observadas |
+|---|---|---|
+| **Centro Virtual Cervantes** (edición del Quijote del Instituto Cervantes) | Quijote II, 10 y II, 58 | El texto lleva llamadas de nota pegadas a las palabras («quiebra2»): el fragmento comprobado evita esos puntos. Project Gutenberg estaba en mantenimiento ese día |
+| **Wikisource en español** | Gracián (aforismos 105 y 181), Feijoo («Voz del pueblo»), Machado (Nuevas canciones, LXXXV), Constitución de 1812 (art. 371) | Textos en dominio público |
+| **Naciones Unidas** | Declaración Universal, artículos 1 y 19 | Texto oficial en español |
+| **BOE** (texto consolidado) | Constitución de 1978, artículos 1.1, 14 y 20.1 d) | Los textos legales no tienen derechos de autor (art. 13 de la Ley de Propiedad Intelectual) |
+
+Descartadas: frases célebres que no aparecen en la obra del autor (por ejemplo, «Odia el delito y
+compadece al delincuente» no figura en los textos de Concepción Arenal de Wikisource), un verso
+de Machado cuyo año de primera edición no se ha podido confirmar y la traducción de la
+Declaración de 1789 de Wikisource (traducción sin autor identificado).
+
 ## Cómo llegan los datos a la pantalla
 
 El 2026-12-03 el INE dejó de enviar la cabecera CORS: un navegador ya no puede consultar su API

@@ -26,6 +26,8 @@ export * from "./screens/library-screen";
 export * from "./content/library";
 export * from "./screens/history-screen";
 export * from "./content/history";
+export * from "./content/reflections";
+export * from "./components/daily-reflection";
 export * from "./components/line-chart";
 export * from "./lib/auth";
 export * from "./lib/sources";
