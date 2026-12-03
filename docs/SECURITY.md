@@ -20,6 +20,7 @@
 | Fuentes tipográficas locales (sin peticiones a terceros) | `@fontsource` |
 | Intermediario de fuentes oficiales con **lista cerrada** de orígenes y rutas (sin `..`, `//` ni caracteres de control), tamaño máximo y tiempo límite: no puede usarse para consultar otras direcciones | `apps/web/src/app/api/fuentes`, `packages/source-connectors/src/proxy-rules.ts` |
 | HTTP nativo de la app limitado a las cuatro APIs oficiales; la CSP ya no las incluye | `src-tauri/capabilities/default.json`, `tauri.conf.json` |
+| OCR en el dispositivo: la imagen no sale de él; motor y modelo servidos desde el propio origen (sin CDN). La CSP de la app añade solo `'wasm-unsafe-eval'` (compilar WebAssembly, no permite `eval` de JavaScript) y `worker-src 'self'`; el proceso se carga desde su archivo, no desde `blob:` | `packages/ui/src/lib/ocr.ts`, `tauri.conf.json` |
 
 ## Pendiente (con fase prevista)
 

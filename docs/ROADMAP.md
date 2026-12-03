@@ -9,7 +9,7 @@ con pruebas automáticas en verde.
 | 1 | Monorepositorio, sistema de diseño, componentes, navegación, responsive, esquema de base de datos, variables de entorno, documentación | ✅ Completada (ver «Límites» abajo) |
 | 2 | Inicio, buscador, entrada de contenido (texto, enlace, archivos), autenticación y sincronización de preferencias | ✅ Completada |
 | 3 | Motor de verificación (12 etapas), workers, evidencias, citas, informes, historial | 🟡 Construido y probado; falta la prueba real con la clave de IA |
-| 4 | Auditoría estadística, OCR, transcripción, vídeo con marcas de tiempo | 🟡 Auditoría estadística disponible; multimedia pendiente |
+| 4 | Auditoría estadística, OCR, transcripción, vídeo con marcas de tiempo | 🟡 Auditoría estadística y lectura de texto en imágenes (OCR) disponibles; audio, vídeo y PDF pendientes |
 | 5 | Conectores BOE, INE, Eurostat y datos.gob.es con datos reales | ✅ Completada (Congreso pendiente: bloquea peticiones automáticas) |
 | 6 | Actualidad y explorador legislativo | 🟡 Explorador legislativo y actualidad institucional disponibles; comparación de medios a la espera de autorizaciones |
 | 7 | Historia, pensamiento crítico y biblioteca | ✅ Pensamiento crítico, biblioteca, historia y reflexión del día disponibles |
@@ -82,8 +82,16 @@ Hecho (sin IA, sin coste):
   del BOE, lo no verificado y una valoración provisional (fecha del análisis en el código:
   `CASE_FD_ANALYSIS_DATE`).
 
+- Lectura de texto en imágenes (OCR) en «Verificar archivo», **dentro del dispositivo** (Tesseract
+  con tesseract.js y el modelo de español `best_int`): la imagen no se sube. El motor y el modelo
+  se sirven desde el propio VERITAS (`scripts/copy-ocr-assets.mjs`, carpeta `/ocr`). El texto es
+  editable, se avisa si la confianza es baja (< 60 %) y se recuerda que una captura no prueba que
+  alguien publicara el texto. PNG, JPEG, WebP y GIF; HEIC no (solo lo descodifica Safari).
+  Comprobado con una captura generada en la prueba de extremo a extremo y con la CSP de la app.
+
 Pendiente: obtener la cifra oficial de fijos discontinuos inactivos inscritos (Ministerio de Trabajo)
-y confirmar con el INE cómo clasifica la EPA a este colectivo fuera de temporada; OCR, transcripción, análisis de vídeo y lectura de gráficos en imágenes (requieren
+y confirmar con el INE cómo clasifica la EPA a este colectivo fuera de temporada; texto de PDF,
+transcripción, análisis de vídeo y lectura de gráficos en imágenes (requieren
 procesamiento en servidor y, en parte, IA); medias que ocultan diferencias (necesita datos de
 distribución); cambios de metodología entre series.
 

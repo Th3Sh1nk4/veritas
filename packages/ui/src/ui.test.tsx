@@ -130,15 +130,27 @@ describe("pantallas", () => {
 describe("verificar un archivo", () => {
   const pngHeader = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-  it("acepta una imagen real y no simula el análisis", async () => {
-    renderWithProviders(<VerifyScreen mode="archivo" />);
+  it("una imagen pasa al lector de texto del dispositivo", async () => {
+    const recognize = vi.fn(async () => ({ text: "Texto de la captura", confidence: 90 }));
+    renderWithProviders(<VerifyScreen mode="archivo" recognize={recognize} />);
     const input = screen.getByLabelText("Elegir archivo");
     await userEvent.upload(input, new File([pngHeader, new Uint8Array(100)], "captura.png", { type: "image/png" }));
     expect(await screen.findByText("captura.png")).toBeInTheDocument();
     expect(screen.getByText(/Imagen PNG/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Verificar archivo" }));
-    expect(screen.getByRole("status")).toHaveTextContent("El análisis de archivos aún no está activo");
+    expect(await screen.findByLabelText("Texto para verificar")).toHaveValue("Texto de la captura");
+    expect(recognize).toHaveBeenCalledTimes(1);
+  });
+
+  it("un PDF no se analiza todavía y se dice, sin simular nada", async () => {
+    const recognize = vi.fn();
+    renderWithProviders(<VerifyScreen mode="archivo" recognize={recognize} />);
+    const pdf = new TextEncoder().encode("%PDF-1.7 ");
+    await userEvent.upload(screen.getByLabelText("Elegir archivo"), new File([pdf, new Uint8Array(100)], "doc.pdf", { type: "application/pdf" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Verificar archivo" }));
+    expect(screen.getByRole("status")).toHaveTextContent("El análisis de este tipo de archivo aún no está activo");
     expect(screen.getByRole("status")).toHaveTextContent("no se ha subido ni guardado");
+    expect(recognize).not.toHaveBeenCalled();
   });
 
   it("rechaza un archivo con extensión falsa y explica por qué", async () => {

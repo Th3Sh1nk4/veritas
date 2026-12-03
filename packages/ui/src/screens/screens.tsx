@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Button, ButtonLink } from "../components/button";
 import { GlassCard } from "../components/card";
 import { FilePicker, type ValidFile } from "../components/file-picker";
+import { ImageTextReader } from "../components/image-text-reader";
+import { createTesseractRecognizer, OCR_MIME, type Recognizer } from "../lib/ocr";
 import { cn } from "../lib/cn";
 import { LogoMark } from "../components/logo";
 import { PageHeader } from "../components/page-header";
@@ -95,7 +97,18 @@ export function HomeScreen() {
 
 export type VerifyMode = "texto" | "archivo";
 
-export function VerifyScreen({ query = "", mode: initialMode = "texto" }: { query?: string; mode?: VerifyMode }) {
+const defaultRecognizer = createTesseractRecognizer();
+
+export function VerifyScreen({
+  query = "",
+  mode: initialMode = "texto",
+  recognize = defaultRecognizer,
+}: {
+  query?: string;
+  mode?: VerifyMode;
+  /** Lector de texto en imágenes; se puede sustituir en las pruebas. */
+  recognize?: Recognizer;
+}) {
   const { navigate } = useNavigation();
   const [mode, setMode] = useState<VerifyMode>(query.trim() ? "texto" : initialMode);
   const [file, setFile] = useState<ValidFile | null>(null);
@@ -184,12 +197,31 @@ export function VerifyScreen({ query = "", mode: initialMode = "texto" }: { quer
         </form>
       )}
 
-      {mode === "archivo" && file && fileSubmitted && (
+      {mode === "archivo" && file && fileSubmitted && OCR_MIME.has(file.type.mime) && (
+        <ImageTextReader
+          key={`${file.file.name}-${file.file.size}-${file.file.lastModified}`}
+          image={file.file}
+          recognize={recognize}
+          onVerify={(text) => navigate(verifyHref(text))}
+        />
+      )}
+      {mode === "archivo" && file && fileSubmitted && !OCR_MIME.has(file.type.mime) && (
         <GlassCard className="mt-6" role="status">
           <h2 className="text-xl font-semibold">Archivo comprobado</h2>
           <p className="mt-2">
-            {file.type.label} válido. <strong>El análisis de archivos aún no está activo</strong> (llegará en la Fase 4). El archivo no se
-            ha subido ni guardado: sigue solo en tu dispositivo.
+            {file.type.label} válido.{" "}
+            {file.type.mime === "image/heic" ? (
+              <>
+                <strong>Todavía no se puede leer el texto de las fotos HEIC</strong> (el formato de los iPhone). Haz una captura de pantalla
+                de la foto o guárdala como JPEG y vuelve a intentarlo.
+              </>
+            ) : (
+              <>
+                <strong>El análisis de este tipo de archivo aún no está activo.</strong> Por ahora VERITAS lee el texto de imágenes PNG,
+                JPEG, WebP y GIF.
+              </>
+            )}{" "}
+            El archivo no se ha subido ni guardado: sigue solo en tu dispositivo.
           </p>
         </GlassCard>
       )}

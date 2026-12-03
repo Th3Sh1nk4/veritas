@@ -1,7 +1,23 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const PAGES = ["/", "/verificar", "/actualidad", "/legislacion", "/historia", "/pensamiento-critico", "/biblioteca", "/datos", "/donaciones", "/ajustes", "/cuenta", "/acerca", "/verificar?modo=archivo", "/auditoria-estadistica", "/legislacion?id=BOE-A-1978-31229"];
+const PAGES = [
+  "/",
+  "/verificar",
+  "/actualidad",
+  "/legislacion",
+  "/historia",
+  "/pensamiento-critico",
+  "/biblioteca",
+  "/datos",
+  "/donaciones",
+  "/ajustes",
+  "/cuenta",
+  "/acerca",
+  "/verificar?modo=archivo",
+  "/auditoria-estadistica",
+  "/legislacion?id=BOE-A-1978-31229",
+];
 
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
@@ -193,4 +209,29 @@ test("inicio: la reflexión del día se carga en el navegador con su autor o com
   await expect(card).toBeVisible();
   await expect(card.getByText("Cargando la reflexión de hoy…")).toHaveCount(0);
   await expect(card.getByText(/Comprobada palabra por palabra en|Pregunta para pensar, escrita por VERITAS/)).toBeVisible();
+});
+
+test("verificar: lee el texto de una captura en el propio navegador y permite verificarlo", async ({ page }) => {
+  test.setTimeout(90_000);
+  // Se fabrica una «captura» con un texto conocido: así la prueba no depende de imágenes de terceros.
+  await page.setContent(
+    `<div id="captura" style="width:900px;padding:40px;background:#fff;color:#000;font:32px Arial,sans-serif">El paro bajó al 10,5 por ciento en el tercer trimestre</div>`,
+  );
+  const png = await page.locator("#captura").screenshot();
+  const requests: string[] = [];
+  page.on("request", (r) => requests.push(r.url()));
+
+  await page.goto("/verificar?modo=archivo");
+  await page.locator('input[type="file"]').setInputFiles({ name: "captura.png", mimeType: "image/png", buffer: png });
+  await page.getByRole("button", { name: "Verificar archivo" }).click();
+  await expect(page.getByRole("heading", { name: "Texto leído en la imagen" })).toBeVisible({ timeout: 60_000 });
+  const text = page.getByLabel("Texto para verificar");
+  await expect(text).toHaveValue(/paro baj[oó] al 10,5 por ciento/);
+
+  // Todo sale del propio VERITAS: ni la imagen ni el motor pasan por otros servidores.
+  const origin = new URL(page.url()).origin;
+  expect(requests.filter((u) => !u.startsWith(origin) && !u.startsWith("data:") && !u.startsWith("blob:"))).toEqual([]);
+
+  await page.getByRole("button", { name: "Verificar este texto" }).click();
+  await expect(page).toHaveURL(/\/verificar\?q=El\+paro|\/verificar\?q=El%20paro/);
 });

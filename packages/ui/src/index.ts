@@ -31,3 +31,5 @@ export * from "./components/daily-reflection";
 export * from "./components/line-chart";
 export * from "./lib/auth";
 export * from "./lib/sources";
+export * from "./lib/ocr";
+export * from "./components/image-text-reader";

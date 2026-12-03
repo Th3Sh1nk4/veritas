@@ -28,3 +28,7 @@ Thumbs.db
 
 # Vercel
 .vercel/
+
+# Archivos del OCR copiados al compilar (scripts/copy-ocr-assets.mjs)
+apps/web/public/ocr/
+apps/app/public/ocr/
