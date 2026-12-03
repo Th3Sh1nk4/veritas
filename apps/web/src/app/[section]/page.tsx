@@ -1,7 +1,7 @@
 import { SECTIONS, type SectionId } from "@veritas/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AboutScreen, AccountScreen, AuditScreen, DataScreen, LegislationScreen, NewsScreen, DonationsScreen, SectionScreen, SettingsScreen } from "../screens";
+import { AboutScreen, CriticalThinkingScreen, AccountScreen, AuditScreen, DataScreen, LegislationScreen, NewsScreen, DonationsScreen, SectionScreen, SettingsScreen } from "../screens";
 
 /** Secciones servidas por esta ruta dinámica (inicio y verificar tienen página propia). */
 const ROUTED: SectionId[] = [
@@ -55,6 +55,8 @@ export default async function Page({
       return <DataScreen />;
     case "actualidad":
       return <NewsScreen />;
+    case "pensamiento-critico":
+      return <CriticalThinkingScreen />;
     case "legislacion": {
       const normId = (await searchParams).id;
       const value = typeof normId === "string" ? normId.slice(0, 40) : undefined;

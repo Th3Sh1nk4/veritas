@@ -12,7 +12,7 @@ con pruebas automáticas en verde.
 | 4 | Auditoría estadística, OCR, transcripción, vídeo con marcas de tiempo | 🟡 Auditoría estadística disponible; multimedia pendiente |
 | 5 | Conectores BOE, INE, Eurostat y datos.gob.es con datos reales | ✅ Completada (Congreso pendiente: bloquea peticiones automáticas) |
 | 6 | Actualidad y explorador legislativo | 🟡 Explorador legislativo y actualidad institucional disponibles; comparación de medios a la espera de autorizaciones |
-| 7 | Historia, pensamiento crítico y biblioteca | Pendiente |
+| 7 | Historia, pensamiento crítico y biblioteca | 🟡 Pensamiento crítico disponible; historia, biblioteca y reflexión del día pendientes |
 | 8 | Explorador de datos y donaciones | 🟡 Explorador disponible (6 indicadores); donaciones pendientes |
 | 9 | Compilación y pruebas en Windows, macOS, Android, iOS, iPadOS y web | Pendiente |
 | 10 | Seguridad, accesibilidad, rendimiento, revisión legal, distribución | Pendiente |
@@ -105,6 +105,23 @@ Hecho:
 Pendiente: votaciones y tramitación (el Congreso bloquea las consultas automáticas), explicaciones
 en lenguaje sencillo (requieren IA), normativa autonómica y europea, comparación de coberturas de
 medios (solo con autorización escrita: [PERMISO-MEDIOS.md](PERMISO-MEDIOS.md)).
+
+## Fase 7: estado
+
+Hecho:
+- `/pensamiento-critico`: método de lectura lateral en cuatro pasos (Wineburg y Caulfield), y
+  catálogo con buscador de 13 falacias, 9 sesgos cognitivos y 11 técnicas de manipulación. Cada
+  ficha trae definición, ejemplo inventado, cómo reconocerlo, qué hacer, matices (cuándo no es un
+  error o qué se discute) y referencias publicadas. Varias fichas enlazan a las herramientas de
+  VERITAS (auditoría estadística, datos, BOE, verificador).
+- 13 ejercicios con corrección y explicación. Las respuestas no se guardan ni se envían.
+- Contenido en `packages/ui/src/content/critical-thinking.ts`; las pruebas comprueban que cada
+  concepto cita una referencia existente y que cada ejercicio es coherente.
+
+Reglas del contenido: los ejemplos son inventados y no aluden a personas, partidos ni medios
+reales; no se cita ninguna obra sin comprobar que existe.
+
+Pendiente: Historia, Biblioteca y Reflexión del día.
 
 ## Fase 8: estado
 

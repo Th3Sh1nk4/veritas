@@ -153,3 +153,16 @@ test("el intermediario de fuentes solo acepta consultas de la lista cerrada", as
     expect((await request.get(bad)).status(), bad).toBeGreaterThanOrEqual(400);
   }
 });
+
+test("pensamiento crítico: se abre una ficha y se resuelve un ejercicio con el teclado", async ({ page }) => {
+  await page.goto("/pensamiento-critico");
+  await page.getByText("Ver ejemplo y cómo reconocerlo").first().click();
+  await expect(page.getByText("Cómo reconocerlo", { exact: true }).first()).toBeVisible();
+  const practice = page.getByRole("region", { name: "Practica" });
+  await practice.getByRole("radio", { name: /Ataque a la persona/ }).focus();
+  await page.keyboard.press("Space");
+  await practice.getByRole("button", { name: "Comprobar" }).press("Enter");
+  await expect(practice.getByText("Correcto.")).toBeVisible();
+  await practice.getByRole("link", { name: /Leer más sobre/ }).click();
+  await expect(page.locator("#ad-hominem details")).toHaveAttribute("open", "");
+});
