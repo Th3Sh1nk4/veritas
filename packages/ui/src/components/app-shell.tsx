@@ -115,6 +115,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       <div className="flex min-w-0 flex-col">
+        {/* Hasta el lanzamiento: deja claro qué funciona y qué no (sin simular nada). */}
+        <p role="note" className="border-b border-border bg-foreground/5 px-4 py-2 text-center text-sm sm:px-8">
+          <strong className="font-semibold">Versión de pruebas.</strong> Algunas secciones están en desarrollo y el verificador
+          todavía no analiza afirmaciones. Los datos oficiales que se muestran son reales.
+        </p>
         <main id={MAIN_ID} tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 outline-none sm:px-8 lg:pt-12 lg:pb-12">
           {children}
         </main>

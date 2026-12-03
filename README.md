@@ -53,3 +53,17 @@ pnpm e2e              # pruebas de extremo a extremo (Playwright)
 Ver el manifiesto en la sección «Sobre VERITAS» de la aplicación y [CONTRIBUTING.md](docs/CONTRIBUTING.md).
 Nunca se inventan fuentes, citas, estadísticas ni respuestas de API. Los datos de demostración, si
 alguna vez se usan, se etiquetan como tales.
+
+## Versión de pruebas en internet
+
+La web está publicada en Vercel (plan gratuito) en <https://veritas-gules-five.vercel.app>, con el
+aviso visible de «Versión de pruebas».
+
+- Proyecto de Vercel con directorio raíz `apps/web` y Node 24; pnpm se toma de `packageManager`
+  (`ENABLE_EXPERIMENTAL_COREPACK=1`). Las variables públicas de Supabase están en el proyecto.
+- Para publicar una nueva versión, desde la raíz del repositorio: `npx vercel deploy --prod`.
+  `.vercelignore` evita subir dependencias y compilaciones de la app nativa.
+- Supabase acepta esa dirección para el inicio de sesión (`site_url` y
+  `additional_redirect_urls` en `supabase/config.jsonc`, aplicados con `supabase config push`).
+- El plan gratuito de Vercel es para uso personal y no comercial: hay que revisarlo antes del
+  lanzamiento con donaciones.
