@@ -15,6 +15,7 @@ import { GlassCard } from "../components/card";
 import { LineChart } from "../components/line-chart";
 import { PageHeader } from "../components/page-header";
 import { cn } from "../lib/cn";
+import { useSources } from "../lib/sources";
 
 const FREQ_LABEL = { monthly: "Mensual", quarterly: "Trimestral", annual: "Anual" } as const;
 const STEPS_PER_YEAR = { monthly: 12, quarterly: 4, annual: 1 } as const;
@@ -213,7 +214,8 @@ function Radio<V extends string>({ name, value, current, onChange, children, cla
 }
 
 export function DataScreen({ clients }: { clients?: { ine: IneClient; eurostat: EurostatClient } }) {
-  const c = useMemo(() => clients ?? { ine: new IneClient(), eurostat: new EurostatClient() }, [clients]);
+  const sources = useSources();
+  const c = useMemo(() => clients ?? { ine: sources.ine, eurostat: sources.eurostat }, [clients, sources]);
   const [selected, setSelected] = useState(INDICATORS[0]!.id);
   const [compare, setCompare] = useState<string>("");
   const [range, setRange] = useState<Range>("10");

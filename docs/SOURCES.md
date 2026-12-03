@@ -47,6 +47,29 @@ así que el explorador lee los datos al momento, sin copiarlos.
   BOE (4646 disposiciones). El barrido encontró tres variaciones de formato en datos.gob.es que se
   han incorporado como pruebas.
 
+## Cómo llegan los datos a la pantalla
+
+El 2026-12-03 el INE dejó de enviar la cabecera CORS: un navegador ya no puede consultar su API
+directamente. Para no depender de esa decisión de cada organismo:
+
+- **Web:** las peticiones pasan por un intermediario propio, `/api/fuentes/<fuente>/…`
+  ([`route.ts`](../apps/web/src/app/api/fuentes/%5Bsource%5D/%5B...path%5D/route.ts)). Solo admite
+  una **lista cerrada** de rutas por fuente
+  ([`proxy-rules.ts`](../packages/source-connectors/src/proxy-rules.ts)); cualquier otra devuelve 400.
+  Las respuestas se guardan en caché (15 min el BOE, 1 h el resto) y tienen un tamaño máximo.
+- **App instalada (Tauri):** las peticiones salen de la parte nativa con el complemento HTTP de
+  Tauri, limitado a las mismas cuatro direcciones en `src-tauri/capabilities/default.json`.
+- **Pruebas:** los conectores siguen pudiendo consultar directamente desde Node.
+
+Las pantallas no eligen la vía: la reciben de `SourcesProvider` (`packages/ui/src/lib/sources.tsx`).
+
+## Medios de comunicación
+
+Actualidad enlaza **solo a la portada** de 26 medios
+([`media.ts`](../packages/source-connectors/src/media.ts)) y no reproduce titulares ni textos: la
+revisión de sus condiciones (2026-12-02) mostró que la mayoría reservan esos derechos. La solicitud
+de autorización y lo observado en cada medio están en [PERMISO-MEDIOS.md](PERMISO-MEDIOS.md).
+
 ## Normas citadas en análisis
 
 | Norma | Identificador | Uso |
@@ -61,4 +84,4 @@ así que el explorador lee los datos al momento, sin copiarlos.
 | Ministerio de Trabajo / SEPE: demandantes de empleo con relación laboral (fijos discontinuos inactivos) | No localizado en las tablas del SEPE; las páginas de estadísticas del Ministerio fallan a las peticiones automáticas (error de certificado). Necesario para cerrar el caso de estudio |
 | Congreso de los Diputados | 403 a peticiones automatizadas. Hay que estudiar sus ficheros de datos abiertos; no se fuerza el acceso |
 | Senado, Tribunal Constitucional, Tribunal de Cuentas, CGPJ, Fiscalía, ministerios, boletines autonómicos, EUR-Lex, Parlamento Europeo, ONU | Por incorporar (cada una con su revisión de documentación y condiciones) |
-| Medios de comunicación (RSS) | Fase 6, revisando las condiciones de cada medio |
+| Titulares de medios (RSS) | Solo con autorización escrita de cada medio ([PERMISO-MEDIOS.md](PERMISO-MEDIOS.md)) |

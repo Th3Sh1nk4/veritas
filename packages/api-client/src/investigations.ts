@@ -15,7 +15,11 @@ export interface InvestigationSummary {
   current_version: number;
   error_message: string | null;
   created_at: string;
+  started_at: string | null;
   finished_at: string | null;
+  /** 0-100, aproximado (ver research.investigations.progress). */
+  progress: number;
+  progress_detail: string | null;
 }
 
 export interface ReportEvidence {
@@ -78,7 +82,8 @@ export class InvestigationError extends Error {
   }
 }
 
-const SUMMARY_COLUMNS = "id, status, stage, input_kind, input_text, input_url, current_version, error_message, created_at, finished_at";
+const SUMMARY_COLUMNS =
+  "id, status, stage, input_kind, input_text, input_url, current_version, error_message, created_at, started_at, finished_at, progress, progress_detail";
 
 /** Crea una investigación en la cola. El trabajador la procesará en segundo plano. */
 export async function createInvestigation(client: VeritasSupabase, userId: string, input: VerificationInput): Promise<string> {
@@ -101,6 +106,29 @@ export async function getInvestigation(client: VeritasSupabase, id: string): Pro
   const { data, error } = await client.schema("research").from("investigations").select(SUMMARY_COLUMNS).eq("id", id).maybeSingle();
   if (error) throw new Error(error.message);
   return data as InvestigationSummary | null;
+}
+
+/** ¿Está el motor de verificación procesando la cola? null si no se puede saber. */
+export async function getEngineStatus(client: VeritasSupabase): Promise<{ active: boolean; lastSeen: string | null } | null> {
+  const { data, error } = await client.schema("research").rpc("engine_status");
+  const row = (Array.isArray(data) ? data[0] : data) as { active?: boolean; last_seen?: string | null } | null;
+  if (error || !row) return null;
+  return { active: row.active === true, lastSeen: row.last_seen ?? null };
+}
+
+/** Mensaje comprensible para un error al leer datos de la plataforma. */
+export function describeLoadError(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  if (/failed to fetch|networkerror|network request failed|load failed/i.test(msg))
+    return "No hay conexión con el servidor de VERITAS. Comprueba tu conexión a Internet y vuelve a intentarlo.";
+  return `El servidor de VERITAS ha respondido con un error (${msg.slice(0, 140)}). Vuelve a intentarlo; si se repite, avísanos.`;
+}
+
+/** Cuántas investigaciones van por delante en la cola (0 si ya está en curso). */
+export async function getQueuePosition(client: VeritasSupabase, id: string): Promise<number | null> {
+  const { data, error } = await client.schema("research").rpc("queue_position", { inv_id: id });
+  if (error) return null;
+  return typeof data === "number" ? data : null;
 }
 
 export async function listMyInvestigations(client: VeritasSupabase, limit = 10): Promise<InvestigationSummary[]> {

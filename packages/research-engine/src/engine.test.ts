@@ -184,8 +184,11 @@ function simulatedModel(): ResearchModel & { calls: string[] } {
         },
       };
     },
-    async research(claims) {
+    async research(claims, _context, _today, hooks) {
       calls.push(`research:${claims.map((c) => c.id).join(",")}`);
+      hooks?.onToolUse?.("web_search");
+      hooks?.onToolUse?.("web_search");
+      hooks?.onToolUse?.("web_fetch");
       return {
         usage: { ...emptyUsage(), inputTokens: 1000, outputTokens: 300, webSearches: 3 },
         result: {
@@ -262,5 +265,27 @@ describe("flujo completo del motor", () => {
     const report = await runInvestigation({ kind: "text", text: "Me encanta el verano" }, { model, fetcher: fakeFetcher });
     expect(model.calls.some((c) => c.startsWith("research"))).toBe(false);
     expect(report.evidence).toHaveLength(0);
+  });
+});
+
+describe("progreso", () => {
+  it("avanza por etapas, nunca retrocede y describe búsquedas y fuentes reales", async () => {
+    const seen: { stage: string; percent: number; detail: string | null }[] = [];
+    await runInvestigation(
+      { kind: "text", text: "La tasa de paro fue del 10,45 %" },
+      { model: simulatedModel(), fetcher: fakeFetcher, onProgress: (p) => void seen.push(p) },
+    );
+    const percents = seen.map((p) => p.percent);
+    expect(percents).toEqual([...percents].sort((a, b) => a - b));
+    expect(percents[0]).toBe(2);
+    expect(percents.at(-1)).toBeLessThan(100); // el 100 % solo lo marca el guardado final
+    expect(seen.map((p) => p.detail)).toEqual(
+      expect.arrayContaining([
+        "Búsquedas realizadas: 2 · páginas leídas: 1",
+        "Comprobando fuentes: 0 de 2",
+        "Comprobando fuentes: 2 de 2",
+        "Evaluando las evidencias y redactando el informe",
+      ]),
+    );
   });
 });

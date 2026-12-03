@@ -11,7 +11,7 @@ con pruebas automáticas en verde.
 | 3 | Motor de verificación (12 etapas), workers, evidencias, citas, informes, historial | 🟡 Construido y probado; falta la prueba real con la clave de IA |
 | 4 | Auditoría estadística, OCR, transcripción, vídeo con marcas de tiempo | 🟡 Auditoría estadística disponible; multimedia pendiente |
 | 5 | Conectores BOE, INE, Eurostat y datos.gob.es con datos reales | ✅ Completada (Congreso pendiente: bloquea peticiones automáticas) |
-| 6 | Actualidad y explorador legislativo | 🟡 Explorador legislativo disponible; actualidad pendiente |
+| 6 | Actualidad y explorador legislativo | 🟡 Explorador legislativo y actualidad institucional disponibles; comparación de medios a la espera de autorizaciones |
 | 7 | Historia, pensamiento crítico y biblioteca | Pendiente |
 | 8 | Explorador de datos y donaciones | 🟡 Explorador disponible (6 indicadores); donaciones pendientes |
 | 9 | Compilación y pruebas en Windows, macOS, Android, iOS, iPadOS y web | Pendiente |
@@ -97,8 +97,14 @@ Hecho:
 - Normas posteriores que la modifican y anteriores a las que afecta.
 - Acceso directo a la Constitución. Aviso de carácter informativo en todas las pantallas.
 
+- `/actualidad`: BOE del día (o el último publicado, con navegación entre días), últimos datos
+  oficiales del INE y Eurostat, y directorio de 26 medios que enlaza solo a su portada.
+- Las fuentes oficiales se consultan a través de un intermediario propio (web) o del HTTP nativo
+  (app), porque el INE dejó de admitir consultas desde el navegador el 2026-12-03.
+
 Pendiente: votaciones y tramitación (el Congreso bloquea las consultas automáticas), explicaciones
-en lenguaje sencillo (requieren IA), normativa autonómica y europea, agregador de actualidad.
+en lenguaje sencillo (requieren IA), normativa autonómica y europea, comparación de coberturas de
+medios (solo con autorización escrita: [PERMISO-MEDIOS.md](PERMISO-MEDIOS.md)).
 
 ## Fase 8: estado
 

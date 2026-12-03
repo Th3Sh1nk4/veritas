@@ -375,3 +375,49 @@ describe("BOE: texto consolidado", () => {
     await expect(boe.getIndex("BOE-A-1978-31229")).rejects.toMatchObject({ kind: "format" });
   });
 });
+
+describe("directorio de medios", () => {
+  it("está en orden alfabético, sin duplicados y con enlaces https a la portada", async () => {
+    const { MEDIA_DIRECTORY } = await import("../src/index");
+    const names = MEDIA_DIRECTORY.map((m) => m.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" })));
+    expect(new Set(names).size).toBe(names.length);
+    for (const m of MEDIA_DIRECTORY) {
+      const u = new URL(m.url);
+      expect(u.protocol).toBe("https:");
+      // Portada o sección de noticias, nunca una noticia concreta.
+      expect(u.pathname === "/" || /^\/noticias\/?$/.test(u.pathname)).toBe(true);
+    }
+  });
+});
+
+describe("intermediario de la web", () => {
+  it("reescribe las URL oficiales conservando ruta y parámetros", async () => {
+    const { viaProxy } = await import("../src/index");
+    expect(viaProxy("https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/EPA423474?nult=3", "/api/fuentes/ine")).toBe(
+      "/api/fuentes/ine/wstempus/js/ES/DATOS_SERIE/EPA423474?nult=3",
+    );
+    expect(viaProxy("https://www.boe.es/x", undefined)).toBe("https://www.boe.es/x");
+  });
+
+  it("los conectores envían sus peticiones al intermediario si se indica", async () => {
+    const fetchImpl = serve([[/^\/api\/fuentes\/ine\/wstempus\/js\/ES\/SERIE\/IPC251856\?tip=A$/, { file: "ine-serie-ipc251856.json" }]]);
+    await new IneClient({ ...fast, fetchImpl: fetchImpl as never, proxyPrefix: "/api/fuentes/ine" }).getSeries("IPC251856");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["ine", "/wstempus/js/ES/DATOS_SERIE/EPA423474", true],
+    ["ine", "/wstempus/js/ES/OPERACIONES_DISPONIBLES", false],
+    ["boe", "/datosabiertos/api/boe/sumario/20261203", true],
+    ["boe", "/datosabiertos/api/legislacion-consolidada/id/BOE-A-1978-31229/texto/bloque/a14", true],
+    ["boe", "/buscar/doc.php", false],
+    ["eurostat", "/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_manr", true],
+    ["datos-gob-es", "/apidata/catalog/dataset/title/paro", true],
+    ["ine", "/wstempus/js/ES/SERIE/../../../etc", false],
+    ["otro", "/cualquier/cosa", false],
+  ])("lista cerrada: %s %s → %s", async (source, path, allowed) => {
+    const { resolveProxyTarget } = await import("../src/index");
+    expect(resolveProxyTarget(source, path, "") !== null).toBe(allowed);
+  });
+});

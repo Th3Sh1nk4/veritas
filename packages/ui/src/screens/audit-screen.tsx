@@ -15,6 +15,7 @@ import { Button } from "../components/button";
 import { GlassCard } from "../components/card";
 import { PageHeader } from "../components/page-header";
 import { cn } from "../lib/cn";
+import { useSources } from "../lib/sources";
 import { CASE_FD_ANCHOR, FijosDiscontinuosCase } from "./case-fijos-discontinuos";
 
 /** Índice general nacional del IPC (INE, base 2025), serie mensual desde enero de 2002. */
@@ -387,7 +388,8 @@ function RatesTool() {
 }
 
 export function AuditScreen({ ineClient }: { ineClient?: IneClient }) {
-  const client = useMemo(() => ineClient ?? new IneClient(), [ineClient]);
+  const sources = useSources();
+  const client = ineClient ?? sources.ine;
   return (
     <div className="flex flex-col gap-6">
       <PageHeader sectionId="auditoria" />

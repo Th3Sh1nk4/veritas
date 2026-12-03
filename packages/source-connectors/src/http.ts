@@ -27,6 +27,19 @@ export interface HttpOptions {
   retries?: number;
   /** Espera base entre reintentos (ms). Se duplica en cada intento. */
   backoffMs?: number;
+  /**
+   * Prefijo de un intermediario propio (p. ej. "/api/fuentes/ine"). Si se indica, la petición a
+   * https://servicios.ine.es/ruta?x se envía a /api/fuentes/ine/ruta?x. Lo usa la web porque algunos
+   * organismos no permiten consultas directas desde el navegador (CORS).
+   */
+  proxyPrefix?: string;
+}
+
+/** Reescribe una URL oficial para pasar por el intermediario, conservando ruta y parámetros. */
+export function viaProxy(url: string, prefix: string | undefined): string {
+  if (!prefix) return url;
+  const u = new URL(url);
+  return `${prefix.replace(/\/$/, "")}${u.pathname}${u.search}`;
 }
 
 export const USER_AGENT = "VERITAS-verificador/0.1 (plataforma independiente de verificacion)";
@@ -55,7 +68,7 @@ export async function httpGet(source: SourceId, url: string, accept: string, opt
     if (attempt > 0) await new Promise((r) => setTimeout(r, backoff * 2 ** (attempt - 1)));
     let res: Response;
     try {
-      res = await doFetch(url, {
+      res = await doFetch(viaProxy(url, opts.proxyPrefix), {
         // En el navegador no se envía User-Agent: es una cabecera no estándar para CORS y forzaría
         // una petición previa (preflight) que el INE no admite. El navegador ya envía el suyo.
         headers: typeof window === "undefined" ? { accept, "user-agent": USER_AGENT } : { accept },

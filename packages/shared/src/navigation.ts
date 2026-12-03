@@ -65,7 +65,7 @@ export const SECTIONS: Record<SectionId, Section> = {
     id: "actualidad",
     path: "/actualidad",
     label: "Actualidad",
-    description: "Publicaciones de distintos medios, con enlace al original, para comparar su cobertura.",
+    description: "Lo publicado hoy en el BOE, los últimos datos oficiales y el acceso a los medios de comunicación.",
     icon: "newspaper",
     availableInPhase: 6,
   },

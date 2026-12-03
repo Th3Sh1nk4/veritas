@@ -15,6 +15,7 @@ import { GlassCard } from "../components/card";
 import { PageHeader } from "../components/page-header";
 import { cn } from "../lib/cn";
 import { useNavigation } from "../lib/navigation-context";
+import { useSources } from "../lib/sources";
 
 export const CONSTITUTION_ID = "BOE-A-1978-31229";
 const BOE_ID = /^BOE-[A-Z]-\d{4}-\d{1,6}$/;
@@ -339,7 +340,8 @@ function NormDetail({ id, boe, text }: { id: string; boe: BoeClient; text: BoeTe
 
 export function LegislationScreen({ normId, clients }: { normId?: string | undefined; clients?: { boe: BoeClient; text: BoeTextClient } }) {
   const { Link } = useNavigation();
-  const c = useMemo(() => clients ?? { boe: new BoeClient(), text: new BoeTextClient() }, [clients]);
+  const sources = useSources();
+  const c = useMemo(() => clients ?? { boe: sources.boe, text: sources.boeText }, [clients, sources]);
   const validId = normId && BOE_ID.test(normId) ? normId : null;
 
   return (

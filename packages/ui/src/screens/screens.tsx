@@ -69,9 +69,9 @@ export function HomeScreen() {
 
       <section aria-label="Actualidad y reflexión" className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <PlannedFeature
-          title="Actualidad seleccionada"
+          title="Comparación de coberturas"
           phase={6}
-          items={["Publicaciones de varios medios con enlace al original", "Comparación de coberturas"]}
+          items={["Cómo cuentan varios medios una misma noticia, con enlace al original", "Solo con los medios que lo autoricen"]}
         />
         <PlannedFeature title="Reflexión del día" phase={7}>
           <p className="text-muted">

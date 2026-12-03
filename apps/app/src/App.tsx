@@ -11,16 +11,19 @@ import {
   HomeScreen,
   InvestigationScreen,
   LegislationScreen,
+  NewsScreen,
   NavigationProvider,
   NotFoundScreen,
   PreferencesProvider,
   SectionScreen,
   SettingsScreen,
+  SourcesProvider,
   VerifyScreen,
   type LinkProps,
 } from "@veritas/ui";
 import { useEffect, useMemo } from "react";
 import { Link as RouterLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { sources } from "./sources";
 
 function Link({ href, ...rest }: LinkProps) {
   return <RouterLink to={href} {...rest} />;
@@ -43,7 +46,7 @@ function VerifyRoute() {
   return <VerifyScreen key={params.toString()} query={query} mode={params.get("modo") === "archivo" ? "archivo" : "texto"} />;
 }
 
-const PLAIN_SECTIONS: SectionId[] = ["actualidad", "historia", "pensamiento-critico", "biblioteca"];
+const PLAIN_SECTIONS: SectionId[] = ["historia", "pensamiento-critico", "biblioteca"];
 
 // Las apps nativas no pueden recibir los enlaces de los correos (eso llegará con los enlaces
 // profundos en la Fase 9): sin redirectTo, Supabase usa la «Site URL» del proyecto (la web).
@@ -69,26 +72,29 @@ export function App() {
   return (
     <PreferencesProvider>
       <AuthProvider setup={supabase}>
-        <NavigationProvider value={nav}>
-          <AppShell>
-            <Routes>
-              <Route path="/" element={<HomeScreen />} />
-              <Route path={SECTIONS.verificar.path} element={<VerifyRoute />} />
-              <Route path="/investigacion/:id" element={<InvestigationRoute />} />
-              {PLAIN_SECTIONS.map((id) => (
-                <Route key={id} path={SECTIONS[id].path} element={<SectionScreen sectionId={id} />} />
-              ))}
-              <Route path={SECTIONS.ajustes.path} element={<SettingsScreen />} />
-              <Route path={SECTIONS.cuenta.path} element={<AccountScreen />} />
-              <Route path={SECTIONS.auditoria.path} element={<AuditScreen />} />
-              <Route path={SECTIONS.datos.path} element={<DataScreen />} />
-              <Route path={SECTIONS.legislacion.path} element={<LegislationRoute />} />
-              <Route path={SECTIONS.acerca.path} element={<AboutScreen />} />
-              <Route path={SECTIONS.donaciones.path} element={<DonationsScreen />} />
-              <Route path="*" element={<NotFoundScreen />} />
-            </Routes>
-          </AppShell>
-        </NavigationProvider>
+        <SourcesProvider value={sources}>
+          <NavigationProvider value={nav}>
+            <AppShell>
+              <Routes>
+                <Route path="/" element={<HomeScreen />} />
+                <Route path={SECTIONS.verificar.path} element={<VerifyRoute />} />
+                <Route path="/investigacion/:id" element={<InvestigationRoute />} />
+                {PLAIN_SECTIONS.map((id) => (
+                  <Route key={id} path={SECTIONS[id].path} element={<SectionScreen sectionId={id} />} />
+                ))}
+                <Route path={SECTIONS.ajustes.path} element={<SettingsScreen />} />
+                <Route path={SECTIONS.cuenta.path} element={<AccountScreen />} />
+                <Route path={SECTIONS.auditoria.path} element={<AuditScreen />} />
+                <Route path={SECTIONS.datos.path} element={<DataScreen />} />
+                <Route path={SECTIONS.legislacion.path} element={<LegislationRoute />} />
+                <Route path={SECTIONS.actualidad.path} element={<NewsScreen />} />
+                <Route path={SECTIONS.acerca.path} element={<AboutScreen />} />
+                <Route path={SECTIONS.donaciones.path} element={<DonationsScreen />} />
+                <Route path="*" element={<NotFoundScreen />} />
+              </Routes>
+            </AppShell>
+          </NavigationProvider>
+        </SourcesProvider>
       </AuthProvider>
     </PreferencesProvider>
   );

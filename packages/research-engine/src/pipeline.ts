@@ -6,12 +6,37 @@ import {
   type EvidenceForConclusion,
   type InvestigationInput,
   type ResearchModel,
+  MAX_WEB_FETCHES,
+  MAX_WEB_SEARCHES,
   type Usage,
 } from "./model";
 import { LIMITS, type ClaimAssessment, type ConclusionResult, type EvidenceItem, type ExtractedClaim, type ExtractionResult } from "./schemas";
 import { applySufficiencyRules } from "./sufficiency";
 
 export type Stage = "extracting" | "researching" | "validating" | "concluding";
+
+/**
+ * Progreso de una investigación (0-100). Cada etapa ocupa un tramo; dentro de él, el avance se
+ * calcula con datos reales cuando existen (búsquedas realizadas, fuentes comprobadas). El total es
+ * aproximado: la interfaz lo presenta así.
+ */
+export interface Progress {
+  stage: Stage;
+  percent: number;
+  detail: string | null;
+}
+
+export const STAGE_RANGES: Record<Stage, [number, number]> = {
+  extracting: [2, 12],
+  researching: [12, 60],
+  validating: [60, 82],
+  concluding: [82, 96],
+};
+
+export function stagePercent(stage: Stage, fraction: number): number {
+  const [from, to] = STAGE_RANGES[stage];
+  return Math.round(from + (to - from) * Math.min(Math.max(fraction, 0), 1));
+}
 
 export interface ValidatedEvidence extends EvidenceItem {
   index: number;
@@ -62,14 +87,28 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
  */
 export async function runInvestigation(
   input: InvestigationInput,
-  deps: { model: ResearchModel; fetcher: PageFetcher; onStage?: (stage: Stage) => Promise<void> | void; now?: Date },
+  deps: {
+    model: ResearchModel;
+    fetcher: PageFetcher;
+    onStage?: (stage: Stage) => Promise<void> | void;
+    onProgress?: (progress: Progress) => void;
+    now?: Date;
+  },
 ): Promise<InvestigationReport> {
   const now = deps.now ?? new Date();
   const today = now.toISOString().slice(0, 10);
   let usage = emptyUsage();
 
+  let lastPercent = 0;
+  const report = (stage: Stage, fraction: number, detail: string | null) => {
+    // El porcentaje nunca retrocede.
+    lastPercent = Math.max(lastPercent, stagePercent(stage, fraction));
+    deps.onProgress?.({ stage, percent: lastPercent, detail });
+  };
+
   // 1-2 · Extracción y clasificación
   await deps.onStage?.("extracting");
+  report("extracting", 0, "Leyendo el contenido");
   const ex = await deps.model.extract(input, today);
   usage = addUsage(usage, ex.usage);
   const claims = ex.result.claims.slice(0, LIMITS.maxClaims);
@@ -81,10 +120,21 @@ export async function runInvestigation(
   let searchNotes = "No había afirmaciones verificables que investigar.";
   if (checkable.length > 0) {
     await deps.onStage?.("researching");
+    report("researching", 0, `${checkable.length} ${checkable.length === 1 ? "afirmación verificable" : "afirmaciones verificables"}`);
+    let searches = 0;
+    let reads = 0;
+    const budget = MAX_WEB_SEARCHES + MAX_WEB_FETCHES;
     const context = [ex.result.author && `Autor: ${ex.result.author}`, ex.result.date && `Fecha: ${ex.result.date}`, ex.result.place && `Lugar: ${ex.result.place}`, ex.result.original_context]
       .filter(Boolean)
       .join("\n");
-    const rs = await deps.model.research(checkable, context, today);
+    const rs = await deps.model.research(checkable, context, today, {
+      onToolUse: (tool) => {
+        if (tool === "web_search") searches++;
+        else reads++;
+        // Se reserva un 10 % del tramo para la respuesta final del modelo.
+        report("researching", ((searches + reads) / budget) * 0.9, `Búsquedas realizadas: ${searches} · páginas leídas: ${reads}`);
+      },
+    });
     usage = addUsage(usage, rs.usage);
     searchNotes = rs.result.search_notes + (rs.result.circular_sourcing ? `\nFuentes circulares: ${rs.result.circular_sourcing}` : "");
     rawEvidence = rs.result.evidence
@@ -97,12 +147,16 @@ export async function runInvestigation(
   await deps.onStage?.("validating");
   const urls = [...new Set(rawEvidence.map((e) => e.source_url))];
   const fetched = new Map<string, FetchedPage | string>();
+  let checked = 0;
+  report("validating", 0, urls.length ? `Comprobando fuentes: 0 de ${urls.length}` : "No hay fuentes que comprobar");
   await mapLimit(urls, 4, async (url) => {
     try {
       fetched.set(url, await deps.fetcher.fetch(url));
     } catch (e) {
       fetched.set(url, e instanceof FetchError ? e.message : "Error al descargar la fuente");
     }
+    checked++;
+    report("validating", checked / urls.length, `Comprobando fuentes: ${checked} de ${urls.length}`);
   });
   const evidence: ValidatedEvidence[] = rawEvidence.map((e, index) => {
     const page = fetched.get(e.source_url);
@@ -116,6 +170,7 @@ export async function runInvestigation(
 
   // 7-10 · Evaluación y conclusión
   await deps.onStage?.("concluding");
+  report("concluding", 0.1, "Evaluando las evidencias y redactando el informe");
   const forModel: EvidenceForConclusion[] = evidence.map((e) => ({
     index: e.index,
     claim_id: e.claim_id,

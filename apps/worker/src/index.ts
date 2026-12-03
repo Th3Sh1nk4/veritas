@@ -20,6 +20,7 @@ import {
 } from "@veritas/research-engine";
 import { isSecretSupabaseKey } from "@veritas/validation";
 import { buildReportPayload, estimateCostUsd } from "./payload";
+import { createThrottledWriter } from "./throttle";
 
 const POLL_MS = 3_000;
 const once = process.argv.includes("--once");
@@ -78,6 +79,11 @@ async function processOne(): Promise<boolean> {
         ? { kind: "url", url: job.input_url }
         : null;
 
+  // El progreso se guarda como mucho una vez cada 1,5 s; el último valor siempre se escribe.
+  const progress = createThrottledWriter<{ progress: number; progress_detail: string | null }>(1_500, async (v) => {
+    await research.from("investigations").update(v).eq("id", job.id);
+  });
+
   try {
     if (!input) throw new Error(`Tipo de entrada no admitido todavía: ${job.input_kind}`);
     const report = await runInvestigation(input, {
@@ -87,8 +93,13 @@ async function processOne(): Promise<boolean> {
         console.log(`  · ${stage}`);
         await research.from("investigations").update({ stage }).eq("id", job.id);
       },
+      onProgress: (p) => progress.push({ progress: p.percent, progress_detail: p.detail }),
     });
-    await research.from("investigations").update({ stage: "saving" }).eq("id", job.id);
+    await progress.flush();
+    await research
+      .from("investigations")
+      .update({ stage: "saving", progress: 97, progress_detail: "Guardando el informe" })
+      .eq("id", job.id);
     const payload = buildReportPayload(report, job.current_version > 0 ? "Nueva ejecución del motor de verificación." : null);
     const { data: version, error: saveError } = await research.rpc("save_investigation_report", { inv_id: job.id, payload });
     if (saveError) throw new Error(`No se pudo guardar el informe: ${saveError.message}`);
@@ -100,6 +111,7 @@ async function processOne(): Promise<boolean> {
         `≈ ${estimateCostUsd(u)} $ en tokens (+ búsquedas)`,
     );
   } catch (e) {
+    await progress.flush().catch(() => {});
     console.error(`✖ ${job.id}:`, e instanceof Error ? e.message : e);
     await research
       .from("investigations")
@@ -124,7 +136,19 @@ async function main() {
     stop = true;
   });
   let lastRequeue = 0;
+  let lastHeartbeat = 0;
+  const heartbeat = async () => {
+    const { error } = await db
+      .schema("ops")
+      .from("engine_heartbeat")
+      .upsert({ id: 1, last_seen: new Date().toISOString(), engine: model.info.model }, { onConflict: "id" });
+    if (error) console.error("No se pudo enviar la señal de vida:", error.message);
+  };
   while (!stop) {
+    if (Date.now() - lastHeartbeat > 30_000) {
+      await heartbeat();
+      lastHeartbeat = Date.now();
+    }
     if (Date.now() - lastRequeue > 60_000) {
       await research.rpc("requeue_stale_investigations", { max_minutes: 15 });
       lastRequeue = Date.now();

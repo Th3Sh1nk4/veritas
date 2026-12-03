@@ -1,5 +1,8 @@
 import {
+  describeLoadError,
+  getEngineStatus,
   getInvestigation,
+  getQueuePosition,
   getInvestigationReport,
   listMyInvestigations,
   type InvestigationReport,
@@ -9,9 +12,9 @@ import {
   type ReportEvidence,
 } from "@veritas/api-client";
 import type { UserPreferences } from "@veritas/validation";
-import { CircleCheck, CircleDashed, ExternalLink, History, LoaderCircle, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleDashed, ExternalLink, History, LoaderCircle, RefreshCw, TriangleAlert } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { ButtonLink } from "../components/button";
+import { Button, ButtonLink } from "../components/button";
 import { GlassCard } from "../components/card";
 import { VerdictBadge } from "../components/verdict-badge";
 import { useAuth } from "../lib/auth";
@@ -37,15 +40,85 @@ const STEPS: { stage: Exclude<InvestigationStage, null> | "queued"; label: strin
   { stage: "saving", label: "Guardando el informe" },
 ];
 
-function Progress({ inv }: { inv: InvestigationSummary }) {
-  const current = inv.status === "queued" ? "queued" : (inv.stage ?? "extracting");
-  const currentIndex = STEPS.findIndex((s) => s.stage === current);
+/** «1 min 20 s» */
+export function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.round(ms / 1000));
+  const m = Math.floor(total / 60);
+  const sec = total % 60;
+  return m > 0 ? `${m} min ${sec} s` : `${sec} s`;
+}
+
+function useNow(intervalMs = 1000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(t);
+  }, [intervalMs]);
+  return now;
+}
+
+export function Progress({
+  inv,
+  queuePosition,
+  engineActive = null,
+}: {
+  inv: InvestigationSummary;
+  queuePosition: number | null;
+  /** false = el motor no está procesando la cola; null = desconocido. */
+  engineActive?: boolean | null;
+}) {
+  const queued = inv.status === "queued";
+  const current = queued ? "queued" : (inv.stage ?? "extracting");
+  const currentIndex = Math.max(0, STEPS.findIndex((s) => s.stage === current));
+  const percent = queued ? 0 : Math.min(99, Math.max(inv.progress ?? 0, 1));
+  const now = useNow();
+  const since = inv.started_at ?? inv.created_at;
+  const elapsed = formatElapsed(now - new Date(since).getTime());
+
   return (
     <GlassCard>
-      <h2 className="text-xl font-semibold">Investigando…</h2>
-      <p role="status" aria-live="polite" className="mt-2 font-semibold">
-        {STEPS[currentIndex]?.label ?? "Procesando"}
-      </p>
+      <h2 className="text-xl font-semibold">{queued ? "En cola" : "Investigando…"}</h2>
+      {queued && engineActive === false && (
+        <p className="mt-3 flex gap-2 rounded-xl border border-tone-warning/50 bg-tone-warning/10 p-3 font-semibold text-tone-warning">
+          <TriangleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+          <span>
+            El motor de verificación no está activo ahora mismo, así que la cola no avanza. Tu investigación está guardada y se procesará en
+            cuanto se active.
+          </span>
+        </p>
+      )}
+
+      <div className="mt-4">
+        <div className="flex items-baseline justify-between gap-4">
+          <p className="font-semibold">
+            Paso {currentIndex + 1} de {STEPS.length}: {STEPS[currentIndex]?.label ?? "Procesando"}
+          </p>
+          <p className="font-serif text-3xl font-semibold tabular-nums" aria-hidden="true">
+            {queued ? "—" : `${percent} %`}
+          </p>
+        </div>
+        <div
+          role="progressbar"
+          aria-label="Progreso aproximado de la investigación"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={queued ? undefined : percent}
+          aria-valuetext={queued ? "En cola, todavía sin empezar" : `${percent} %, ${STEPS[currentIndex]?.label ?? ""}`}
+          className="mt-2 h-3 w-full overflow-hidden rounded-full bg-foreground/10"
+        >
+          <div className="h-full rounded-full bg-primary transition-[width] duration-700" style={{ width: `${percent}%` }} />
+        </div>
+        <p role="status" aria-live="polite" className="mt-2 min-h-6 text-muted">
+          {queued
+            ? queuePosition === null
+              ? "Esperando turno."
+              : queuePosition === 0
+                ? "Eres la siguiente investigación de la cola."
+                : `Hay ${queuePosition} ${queuePosition === 1 ? "investigación" : "investigaciones"} por delante.`
+            : (inv.progress_detail ?? "")}
+        </p>
+      </div>
+
       <ol className="mt-4 flex flex-col gap-2">
         {STEPS.map((s, i) => {
           const done = i < currentIndex;
@@ -63,8 +136,9 @@ function Progress({ inv }: { inv: InvestigationSummary }) {
         })}
       </ol>
       <p className="mt-4 text-sm text-muted">
-        Suele tardar entre uno y tres minutos. Puedes cerrar esta página: la investigación continúa en el servidor y la
-        encontrarás en «Tus verificaciones».
+        {queued ? "Enviada hace" : "En marcha desde hace"} {elapsed}. El porcentaje es aproximado: algunas etapas (las búsquedas y la comprobación de
+        fuentes) se miden con datos reales y otras se estiman. Puedes cerrar esta página: la investigación continúa en el servidor y la encontrarás en
+        «Tus verificaciones».
       </p>
     </GlassCard>
   );
@@ -314,6 +388,9 @@ export function InvestigationScreen({ id }: { id: string }) {
   const [report, setReport] = useState<InvestigationReport | null>(null);
   const [version, setVersion] = useState<number | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
+  const [queuePosition, setQueuePosition] = useState<number | null>(null);
+  const [engineActive, setEngineActive] = useState<boolean | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Estado de la investigación, consultado periódicamente mientras está en curso.
   useEffect(() => {
@@ -325,9 +402,16 @@ export function InvestigationScreen({ id }: { id: string }) {
         const row = await getInvestigation(client, id);
         if (!active) return;
         setInv(row);
+        if (row?.status === "queued") {
+          const [pos, engine] = await Promise.all([getQueuePosition(client, id), getEngineStatus(client)]);
+          if (!active) return;
+          setQueuePosition(pos);
+          setEngineActive(engine?.active ?? null);
+        }
         if (row && (row.status === "queued" || row.status === "running")) timer = setTimeout(load, POLL_MS);
-      } catch {
-        if (active) setError("No se ha podido cargar la investigación. Comprueba tu conexión.");
+      } catch (e) {
+        console.error("Error al cargar la investigación", e);
+        if (active) setError(describeLoadError(e));
       }
     };
     void load();
@@ -335,13 +419,16 @@ export function InvestigationScreen({ id }: { id: string }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [client, id]);
+  }, [client, id, reloadKey]);
 
   useEffect(() => {
     if (!client || inv?.status !== "completed") return;
     getInvestigationReport(client, id, version)
       .then(setReport)
-      .catch(() => setError("No se ha podido cargar el informe."));
+      .catch((e: unknown) => {
+        console.error("Error al cargar el informe", e);
+        setError(describeLoadError(e));
+      });
   }, [client, id, inv?.status, version]);
 
   let body: ReactNode;
@@ -350,7 +437,22 @@ export function InvestigationScreen({ id }: { id: string }) {
   } else if (!client) {
     body = <GlassCard><p>Las cuentas no están activadas en esta instalación.</p></GlassCard>;
   } else if (error) {
-    body = <GlassCard><p role="alert" className="font-semibold text-tone-negative">{error}</p></GlassCard>;
+    body = (
+      <GlassCard>
+        <p role="alert" className="font-semibold text-tone-negative">{error}</p>
+        <Button
+          variant="secondary"
+          className="mt-3"
+          onClick={() => {
+            setError(null);
+            setInv(undefined);
+            setReloadKey((k) => k + 1);
+          }}
+        >
+          <RefreshCw aria-hidden="true" /> Reintentar
+        </Button>
+      </GlassCard>
+    );
   } else if (inv === null) {
     body = (
       <GlassCard>
@@ -362,7 +464,7 @@ export function InvestigationScreen({ id }: { id: string }) {
       </GlassCard>
     );
   } else if (inv && (inv.status === "queued" || inv.status === "running")) {
-    body = <Progress inv={inv} />;
+    body = <Progress inv={inv} queuePosition={queuePosition} engineActive={engineActive} />;
   } else if (inv && inv.status === "failed") {
     body = (
       <GlassCard>

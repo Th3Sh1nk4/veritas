@@ -53,13 +53,24 @@ export interface EvidenceForConclusion {
 export interface ResearchModel {
   readonly info: { provider: string; model: string };
   extract(input: InvestigationInput, today: string): Promise<{ result: ExtractionResult; usage: Usage }>;
-  research(claims: ExtractedClaim[], context: string, today: string): Promise<{ result: ResearchResult; usage: Usage }>;
+  research(
+    claims: ExtractedClaim[],
+    context: string,
+    today: string,
+    hooks?: ResearchHooks,
+  ): Promise<{ result: ResearchResult; usage: Usage }>;
   conclude(
     claims: ExtractedClaim[],
     evidence: EvidenceForConclusion[],
     notes: string,
     today: string,
   ): Promise<{ result: ConclusionResult; usage: Usage }>;
+}
+
+/** Avisos en tiempo real durante la investigación (para mostrar el progreso). */
+export interface ResearchHooks {
+  /** Se llama cada vez que el modelo lanza una búsqueda o lee una página. */
+  onToolUse?: (tool: "web_search" | "web_fetch") => void;
 }
 
 export class ModelOutputError extends Error {
@@ -71,8 +82,10 @@ export class ModelOutputError extends Error {
   }
 }
 
-const WEB_SEARCH = { type: "web_search_20260209", name: "web_search", max_uses: 8 } as const;
-const WEB_FETCH = { type: "web_fetch_20260209", name: "web_fetch", max_uses: 6, max_content_tokens: 20_000 } as const;
+export const MAX_WEB_SEARCHES = 8;
+export const MAX_WEB_FETCHES = 6;
+const WEB_SEARCH = { type: "web_search_20260209", name: "web_search", max_uses: MAX_WEB_SEARCHES } as const;
+const WEB_FETCH = { type: "web_fetch_20260209", name: "web_fetch", max_uses: MAX_WEB_FETCHES, max_content_tokens: 20_000 } as const;
 const BETAS = ["server-side-fallback-2026-07-01"] as const;
 const MAX_PAUSE_RESUMES = 4;
 
@@ -97,6 +110,7 @@ export class AnthropicResearchModel implements ResearchModel {
     system: string,
     user: string,
     tools: Anthropic.Beta.BetaToolUnion[],
+    hooks: ResearchHooks = {},
   ): Promise<{ result: z.infer<S>; usage: Usage }> {
     const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: user }];
     let usage = emptyUsage();
@@ -112,6 +126,14 @@ export class AnthropicResearchModel implements ResearchModel {
         ...(tools.length ? { tools } : {}),
         output_config: { effort: this.effort, format: betaZodOutputFormat(schema) },
       });
+      if (hooks.onToolUse) {
+        stream.on("streamEvent", (event) => {
+          if (event.type === "content_block_start" && event.content_block.type === "server_tool_use") {
+            const name = event.content_block.name;
+            if (name === "web_search" || name === "web_fetch") hooks.onToolUse?.(name);
+          }
+        });
+      }
       const message = await stream.finalMessage();
       usage = addUsage(usage, {
         inputTokens: message.usage.input_tokens,
@@ -159,13 +181,13 @@ export class AnthropicResearchModel implements ResearchModel {
     return this.call(ExtractionResult, extractionSystem(today), content, input.kind === "url" ? [WEB_FETCH] : []);
   }
 
-  research(claims: ExtractedClaim[], context: string, today: string) {
+  research(claims: ExtractedClaim[], context: string, today: string, hooks: ResearchHooks = {}) {
     const list = claims.map((c) => `- ${c.id} [${c.type}] ${c.text}${c.context ? ` (contexto: ${c.context})` : ""}`).join("\n");
     const content = `Investiga estas afirmaciones verificables:\n${wrapUntrusted("contenido_usuario", list)}\n\nContexto conocido:\n${wrapUntrusted(
       "contenido_usuario",
       context || "(ninguno)",
     )}`;
-    return this.call(ResearchResult, researchSystem(today), content, [WEB_SEARCH, WEB_FETCH]);
+    return this.call(ResearchResult, researchSystem(today), content, [WEB_SEARCH, WEB_FETCH], hooks);
   }
 
   conclude(claims: ExtractedClaim[], evidence: EvidenceForConclusion[], notes: string, today: string) {

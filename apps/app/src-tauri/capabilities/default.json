@@ -1,11 +1,28 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "enables the default permissions",
+  "description": "Permisos de la ventana principal. HTTP nativo solo hacia las fuentes oficiales.",
   "windows": [
     "main"
   ],
   "permissions": [
-    "core:default"
+    "core:default",
+    {
+      "identifier": "http:default",
+      "allow": [
+        {
+          "url": "https://servicios.ine.es/wstempus/*"
+        },
+        {
+          "url": "https://ec.europa.eu/eurostat/api/*"
+        },
+        {
+          "url": "https://www.boe.es/datosabiertos/*"
+        },
+        {
+          "url": "https://datos.gob.es/apidata/*"
+        }
+      ]
+    }
   ]
 }

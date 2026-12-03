@@ -211,3 +211,51 @@ describe("evidencias", () => {
     expect(rows).toEqual([{ quote_validated: true }]);
   });
 });
+
+describe("progreso visible", () => {
+  const OTHER = "00000000-0000-4000-8000-0000000000e2";
+
+  it("informa de cuántas investigaciones hay por delante en la cola (solo a la propietaria)", async () => {
+    await db.query(`insert into auth.users (id) values ($1) on conflict do nothing`, [OTHER]);
+    await as("authenticated", `insert into research.investigations (owner_id, input_kind, input_text) values ($1, 'text', 'ajena 1')`, [OTHER], OTHER);
+    await as("authenticated", `insert into research.investigations (owner_id, input_kind, input_text) values ($1, 'text', 'ajena 2')`, [OTHER], OTHER);
+    const [mine] = await insertOwn("mía");
+    const [{ pos }] = (await as<{ pos: number }>("authenticated", `select research.queue_position($1) as pos`, [mine!.id], USER)) as [{ pos: number }];
+    expect(pos).toBe(2);
+    const [{ pos: forOther }] = (await as<{ pos: number | null }>("authenticated", `select research.queue_position($1) as pos`, [mine!.id], OTHER)) as [{ pos: number | null }];
+    expect(forOther).toBeNull();
+  });
+
+  it("al tomar el trabajo empieza en el 2 % y al completarse marca el 100 %", async () => {
+    const [inv] = await insertOwn();
+    const [claimed] = await as<{ progress: number }>("service_role", `select progress from research.claim_next_investigation()`);
+    expect(claimed!.progress).toBe(2);
+    await as("service_role", `update research.investigations set progress = 64, progress_detail = 'Comprobando fuentes: 4 de 9' where id = $1`, [inv!.id]);
+    await as("service_role", `update research.investigations set status = 'completed' where id = $1`, [inv!.id]);
+    const rows = await as<{ progress: number; progress_detail: string | null }>("authenticated", `select progress, progress_detail from research.investigations where id = $1`, [inv!.id], USER);
+    expect(rows).toEqual([{ progress: 100, progress_detail: null }]);
+  });
+
+  it("el progreso no puede salir del rango 0-100", async () => {
+    const [inv] = await insertOwn();
+    await expect(as("service_role", `update research.investigations set progress = 120 where id = $1`, [inv!.id])).rejects.toThrow(/check constraint/);
+  });
+});
+
+describe("estado del motor", () => {
+  it("sin señal de vida, el motor figura como inactivo", async () => {
+    await db.exec(`delete from ops.engine_heartbeat`);
+    expect(await as("anon", `select active, last_seen from research.engine_status()`)).toEqual([{ active: false, last_seen: null }]);
+  });
+
+  it("con una señal reciente figura como activo; con una antigua, inactivo", async () => {
+    await as("service_role", `insert into ops.engine_heartbeat (id, last_seen, engine) values (1, now(), 'prueba') on conflict (id) do update set last_seen = excluded.last_seen`);
+    expect((await as<{ active: boolean }>("authenticated", `select active from research.engine_status()`, [], USER))[0]!.active).toBe(true);
+    await as("service_role", `update ops.engine_heartbeat set last_seen = now() - interval '10 minutes'`);
+    expect((await as<{ active: boolean }>("anon", `select active from research.engine_status()`))[0]!.active).toBe(false);
+  });
+
+  it("nadie salvo el servidor puede escribir la señal", async () => {
+    await expect(as("authenticated", `insert into ops.engine_heartbeat (id, last_seen, engine) values (1, now(), 'x')`, [], USER)).rejects.toThrow(/permission denied/);
+  });
+});

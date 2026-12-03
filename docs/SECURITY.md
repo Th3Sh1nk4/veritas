@@ -18,6 +18,8 @@
 | Archivos validados por firma de contenido y tamaño antes de aceptarlos (HTML/SVG/ejecutables rechazados) | `packages/validation/src/files.ts` |
 | Mensajes de acceso que no revelan si un correo está registrado; flujo PKCE | `packages/api-client` |
 | Fuentes tipográficas locales (sin peticiones a terceros) | `@fontsource` |
+| Intermediario de fuentes oficiales con **lista cerrada** de orígenes y rutas (sin `..`, `//` ni caracteres de control), tamaño máximo y tiempo límite: no puede usarse para consultar otras direcciones | `apps/web/src/app/api/fuentes`, `packages/source-connectors/src/proxy-rules.ts` |
+| HTTP nativo de la app limitado a las cuatro APIs oficiales; la CSP ya no las incluye | `src-tauri/capabilities/default.json`, `tauri.conf.json` |
 
 ## Pendiente (con fase prevista)
 

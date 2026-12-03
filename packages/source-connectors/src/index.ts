@@ -5,3 +5,5 @@ export * from "./ine";
 export * from "./eurostat";
 export * from "./datosgob";
 export * from "./indicators";
+export * from "./media";
+export * from "./proxy-rules";

@@ -129,3 +129,27 @@ test("la búsqueda de legislación devuelve normas reales del BOE", async ({ pag
   await page.getByRole("button", { name: /Buscar en el BOE/ }).click();
   await expect(page.getByText(/\d+ resultados, de más reciente a más antiguo/)).toBeVisible({ timeout: 20_000 });
 });
+
+test("actualidad muestra el BOE real y los últimos datos oficiales a través del intermediario", async ({ page }) => {
+  const viaProxy: string[] = [];
+  page.on("request", (r) => {
+    if (/servicios\.ine\.es|ec\.europa\.eu|www\.boe\.es\/datosabiertos/.test(r.url())) viaProxy.push(`DIRECTA ${r.url()}`);
+    if (r.url().includes("/api/fuentes/")) viaProxy.push("intermediario");
+  });
+  await page.goto("/actualidad");
+  await expect(page.getByText(/\d+ disposiciones y anuncios\./)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo), \d{1,2} de [a-z]+ de 20\d\d$/)).toBeVisible();
+  const paro = page.locator("li", { hasText: "Tasa de paro" });
+  await expect(paro.getByText(/^\d{1,2},\d{1,2} %$/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("link", { name: /El País/ })).toHaveAttribute("href", "https://elpais.com");
+  expect(viaProxy.filter((r) => r.startsWith("DIRECTA"))).toEqual([]);
+});
+
+test("el intermediario de fuentes solo acepta consultas de la lista cerrada", async ({ request }) => {
+  const ok = await request.get("/api/fuentes/ine/wstempus/js/ES/DATOS_SERIE/EPA423474?nult=1");
+  expect(ok.status()).toBe(200);
+  expect((await ok.json()).COD).toBe("EPA423474");
+  for (const bad of ["/api/fuentes/ine/wstempus/js/ES/OPERACIONES_DISPONIBLES", "/api/fuentes/otra/x", "/api/fuentes/boe/..%2F..%2Fetc"]) {
+    expect((await request.get(bad)).status(), bad).toBeGreaterThanOrEqual(400);
+  }
+});

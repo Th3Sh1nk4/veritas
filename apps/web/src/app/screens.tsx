@@ -10,6 +10,7 @@ export {
   HomeScreen,
   InvestigationScreen,
   LegislationScreen,
+  NewsScreen,
   NotFoundScreen,
   SectionScreen,
   SettingsScreen,

@@ -1,7 +1,8 @@
 "use client";
 
 import { createVeritasSupabase } from "@veritas/api-client";
-import { AppShell, AuthProvider, NavigationProvider, PreferencesProvider, type LinkProps } from "@veritas/ui";
+import { webProxyOptions } from "@veritas/source-connectors";
+import { AppShell, AuthProvider, createSourceClients, NavigationProvider, PreferencesProvider, SourcesProvider, type LinkProps } from "@veritas/ui";
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
@@ -22,14 +23,18 @@ export function Providers({ children }: { children: ReactNode }) {
       anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     }),
   );
+  // Las fuentes oficiales se consultan a través del intermediario de la web (/api/fuentes/…).
+  const [sources] = useState(() => createSourceClients(webProxyOptions()));
   const redirectTo = typeof window === "undefined" ? undefined : `${window.location.origin}/cuenta`;
 
   return (
     <PreferencesProvider>
       <AuthProvider setup={supabase} redirectTo={redirectTo}>
-        <NavigationProvider value={nav}>
-          <AppShell>{children}</AppShell>
-        </NavigationProvider>
+        <SourcesProvider value={sources}>
+          <NavigationProvider value={nav}>
+            <AppShell>{children}</AppShell>
+          </NavigationProvider>
+        </SourcesProvider>
       </AuthProvider>
     </PreferencesProvider>
   );
